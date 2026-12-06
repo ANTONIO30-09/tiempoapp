@@ -18,7 +18,7 @@ Proyecto académico de la Carrera de Ingeniería de Sistemas, Universidad Privad
 - **Chatbot con IA:** Groq (API compatible con OpenAI), modelo `openai/gpt-oss-20b`
 - **Tiempo real:** Socket.io (base para patrón Observer)
 - **Mapa interactivo:** Leaflet (pendiente de integrar)
-- **Almacenamiento de medios:** Por definir (local, Cloudinary o S3)
+- **Almacenamiento de medios:** Cloudinary (avatares de usuario y fotos de publicaciones)
 
 ## Estructura del repositorio
 
@@ -94,6 +94,10 @@ GET /api/usuarios/:id — Detalle de un usuario.
 
 PUT /api/usuarios/:id — Actualiza un usuario (solo el propio).
 
+POST /api/usuarios/:id/avatar — Sube/reemplaza el avatar (multipart, campo `avatar`; solo el propio usuario; jpg/png/webp, máx. 5 MB).
+
+DELETE /api/usuarios/:id/avatar — Quita el avatar (solo el propio usuario).
+
 DELETE /api/usuarios/:id — Elimina un usuario (solo el propio).
 
 Créditos (requieren Authorization: Bearer <token>)
@@ -123,6 +127,10 @@ POST /api/publicaciones — Crea una publicación (título, descripción, horas 
 
 PUT /api/publicaciones/:id — Actualiza una publicación (solo el autor).
 
+POST /api/publicaciones/:id/imagen — Sube/reemplaza la foto de la publicación (multipart, campo `imagen`; solo el autor; jpg/png/webp, máx. 5 MB).
+
+DELETE /api/publicaciones/:id/imagen — Quita la foto de la publicación (solo el autor).
+
 DELETE /api/publicaciones/:id — Elimina una publicación (solo el autor, borrado real).
 
 Rutas del frontend
@@ -148,7 +156,7 @@ Estado del proyecto
 ☑ Módulo de publicaciones / servicios (CRUD con filtros y control de autoría).
 ☑ Chatbot asistente con IA (Groq).
 ☑ Módulo de calificaciones.
-□ Elementos multimedia.
+☑ Elementos multimedia (avatares y fotos de publicaciones vía Cloudinary).
 □ Mapa interactivo con Leaflet.
 Para el detalle por módulo y decisiones técnicas, ver PROGRESS.md.
 
@@ -178,4 +186,8 @@ Commits en formato conventional commits, en español, en presente.
 ### Chatbot (requiere `Authorization: Bearer <token>`)
 
 - `POST /api/chatbot` — Body `{ mensaje, historial? }`. Responde `{ respuesta }`. Máx. 500 caracteres por mensaje, historial de 10 mensajes y 10 preguntas por minuto por usuario. Requiere `GROQ_API_KEY` y `GROQ_MODEL` en `server/.env`.
+
+### Multimedia (requiere `Authorization: Bearer <token>`)
+
+- Avatares (`/api/usuarios/:id/avatar`) y fotos de publicaciones (`/api/publicaciones/:id/imagen`), subidos como `multipart/form-data` y almacenados en Cloudinary. Solo imágenes jpg/png/webp, máx. 5 MB (validado en cliente y servidor). Requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en `server/.env`.
 

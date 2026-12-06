@@ -43,6 +43,12 @@ const Publicacion = sequelize.define('Publicacion', {
     allowNull: false,
     defaultValue: true,
   },
+  imagen_url: {
+    type: DataTypes.STRING,
+  },
+  imagen_public_id: {
+    type: DataTypes.STRING,
+  },
 }, {
   tableName: 'publicaciones',
   timestamps: true,

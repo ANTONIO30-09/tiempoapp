@@ -79,6 +79,12 @@ export default function Publicaciones() {
     setTimeout(() => setMensaje(''), 4000);
   }
 
+  async function manejarImagenActualizada() {
+    setMensaje('Imagen actualizada correctamente.');
+    await cargarPublicaciones();
+    setTimeout(() => setMensaje(''), 4000);
+  }
+
   async function manejarEliminar(pub) {
     const confirmado = window.confirm(`¿Eliminar la publicación "${pub.titulo}"?`);
     if (!confirmado) return;
@@ -207,6 +213,7 @@ export default function Publicaciones() {
               usuarioActual={usuario}
               onEditar={abrirEditar}
               onEliminar={manejarEliminar}
+              onImagenActualizada={manejarImagenActualizada}
             />
           ))}
       </div>

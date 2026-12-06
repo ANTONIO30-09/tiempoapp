@@ -39,6 +39,9 @@ const Usuario = sequelize.define('Usuario', {
   avatar_url: {
     type: DataTypes.STRING,
   },
+  avatar_public_id: {
+    type: DataTypes.STRING,
+  },
   creditos_tiempo: {
     type: DataTypes.FLOAT,
     defaultValue: 5.0,

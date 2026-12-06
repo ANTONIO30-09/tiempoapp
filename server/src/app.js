@@ -32,6 +32,17 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'TIEMPOAPP backend corriendo' });
 });
 
+// Manejador de errores de subida de archivos (multer / filtro de tipo)
+app.use((err, req, res, next) => {
+  if (err && err.name === 'MulterError') {
+    return res.status(400).json({ mensaje: 'Error al subir el archivo: ' + err.message });
+  }
+  if (err && err.message === 'TIPO_ARCHIVO_INVALIDO') {
+    return res.status(400).json({ mensaje: 'Solo se permiten imágenes (jpg, png o webp).' });
+  }
+  next(err);
+});
+
 // Socket.io (Observer)
 io.on('connection', (socket) => {
   console.log('Nuevo cliente conectado');
