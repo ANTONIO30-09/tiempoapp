@@ -17,7 +17,7 @@ Proyecto académico de la Carrera de Ingeniería de Sistemas, Universidad Privad
 - **Autenticación:** JWT (JSON Web Tokens) + bcryptjs
 - **Chatbot con IA:** Groq (API compatible con OpenAI), modelo `openai/gpt-oss-20b`
 - **Tiempo real:** Socket.io (base para patrón Observer)
-- **Mapa interactivo:** Leaflet (pendiente de integrar)
+- **Mapa interactivo:** React Leaflet + OpenStreetMap
 - **Almacenamiento de medios:** Cloudinary (avatares de usuario y fotos de publicaciones)
 
 ## Estructura del repositorio
@@ -123,7 +123,7 @@ GET /api/publicaciones — Lista publicaciones activas. Acepta query params: hab
 
 GET /api/publicaciones/:id — Detalle de una publicación, incluye datos del autor.
 
-POST /api/publicaciones — Crea una publicación (título, descripción, horas estimadas, habilidades, ciudad, modalidad).
+POST /api/publicaciones — Crea una publicación (título, descripción, horas estimadas, habilidades, ciudad, modalidad, latitud/longitud opcionales).
 
 PUT /api/publicaciones/:id — Actualiza una publicación (solo el autor).
 
@@ -144,7 +144,7 @@ Rutas del frontend
 
 /creditos — Saldo, transferencias e historial de horas (ruta protegida).
 
-/publicaciones — Listado, filtros, creación y edición inline de publicaciones (ruta protegida).
+/publicaciones — Listado, filtros, creación y edición inline de publicaciones, con toggle Lista/Mapa y selector de ubicación en el formulario (ruta protegida).
 
 /calificaciones — Pestañas "Recibidas" (promedio + lista) y "Emitidas" (transacciones enviadas, con botón para calificar o editar/eliminar la calificación ya hecha) (ruta protegida).
 
@@ -157,7 +157,7 @@ Estado del proyecto
 ☑ Chatbot asistente con IA (Groq).
 ☑ Módulo de calificaciones.
 ☑ Elementos multimedia (avatares y fotos de publicaciones vía Cloudinary).
-□ Mapa interactivo con Leaflet.
+☑ Mapa interactivo con Leaflet.
 Para el detalle por módulo y decisiones técnicas, ver PROGRESS.md.
 
 Alcance
@@ -190,4 +190,10 @@ Commits en formato conventional commits, en español, en presente.
 ### Multimedia (requiere `Authorization: Bearer <token>`)
 
 - Avatares (`/api/usuarios/:id/avatar`) y fotos de publicaciones (`/api/publicaciones/:id/imagen`), subidos como `multipart/form-data` y almacenados en Cloudinary. Solo imágenes jpg/png/webp, máx. 5 MB (validado en cliente y servidor). Requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en `server/.env`.
+
+### Mapa interactivo
+
+- Al crear/editar una publicación, el autor puede marcar su ubicación haciendo click en un mapa centrado en Cochabamba (`latitud`/`longitud`, opcionales, guardados en la publicación).
+- En `/publicaciones` hay un toggle Lista/Mapa: la vista de mapa muestra un pin por cada publicación activa que tenga ubicación marcada, con popup de título, modalidad, horas y autor.
+- Sin dependencias externas de pago: usa teselas de OpenStreetMap.
 

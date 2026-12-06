@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import * as publicacionesService from '../services/publicacionesService';
 import TarjetaPublicacion from '../components/TarjetaPublicacion';
 import FormularioPublicacion from '../components/FormularioPublicacion';
+import MapaPublicaciones from '../components/mapa/MapaPublicaciones';
 
 const FILTROS_VACIOS = { habilidad: '', ciudad: '', texto: '' };
 
@@ -17,6 +18,7 @@ export default function Publicaciones() {
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_VACIOS);
 
+  const [vista, setVista] = useState('lista');
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [publicacionEnEdicion, setPublicacionEnEdicion] = useState(null);
 
@@ -107,13 +109,35 @@ export default function Publicaciones() {
     <section className="max-w-3xl mx-auto py-6 space-y-6">
       <header className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-gray-900">Publicaciones de servicios</h1>
-        <button
-          type="button"
-          onClick={abrirCrear}
-          className="bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
-        >
-          Nueva publicación
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setVista('lista')}
+              className={`px-3 py-1.5 text-sm font-semibold transition ${
+                vista === 'lista' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => setVista('mapa')}
+              className={`px-3 py-1.5 text-sm font-semibold transition ${
+                vista === 'mapa' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              Mapa
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={abrirCrear}
+            className="bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+          >
+            Nueva publicación
+          </button>
+        </div>
       </header>
 
       {mensaje && (
@@ -205,7 +229,12 @@ export default function Publicaciones() {
           </p>
         )}
 
+        {!cargando && !vacio && vista === 'mapa' && (
+          <MapaPublicaciones publicaciones={publicaciones} />
+        )}
+
         {!cargando &&
+          vista === 'lista' &&
           publicaciones.map((pub) => (
             <TarjetaPublicacion
               key={pub.id}

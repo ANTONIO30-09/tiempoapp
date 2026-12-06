@@ -4,6 +4,28 @@ const multimediaService = require('../services/multimediaService');
 
 const MODALIDADES_VALIDAS = ['presencial', 'remota', 'ambas'];
 
+function validarCoordenadas(latitud, longitud) {
+  if (latitud === undefined && longitud === undefined) {
+    return { ok: true, latitud: undefined, longitud: undefined };
+  }
+  if (latitud === null && longitud === null) {
+    return { ok: true, latitud: null, longitud: null };
+  }
+  const lat = Number(latitud);
+  const lng = Number(longitud);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return { ok: false };
+  }
+  return { ok: true, latitud: lat, longitud: lng };
+}
+
 exports.crear = async (req, res) => {
   try {
     const autorId = req.usuario?.id;
@@ -11,7 +33,7 @@ exports.crear = async (req, res) => {
       return res.status(401).json({ mensaje: 'No autenticado.' });
     }
 
-    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad } = req.body;
+    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, latitud, longitud } = req.body;
 
     if (!titulo || !String(titulo).trim()) {
       return res.status(400).json({ mensaje: 'El título es obligatorio.' });
@@ -26,6 +48,11 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ mensaje: 'Modalidad inválida. Usa presencial, remota o ambas.' });
     }
 
+    const coordenadas = validarCoordenadas(latitud, longitud);
+    if (!coordenadas.ok) {
+      return res.status(400).json({ mensaje: 'La ubicación no es válida.' });
+    }
+
     const publicacion = await Publicacion.create({
       autor_id: autorId,
       titulo: String(titulo).trim(),
@@ -34,6 +61,8 @@ exports.crear = async (req, res) => {
       habilidades: Array.isArray(habilidades) ? habilidades : [],
       ciudad: ciudad ? String(ciudad).trim() : 'Cochabamba',
       modalidad: modalidad || 'presencial',
+      latitud: coordenadas.latitud ?? null,
+      longitud: coordenadas.longitud ?? null,
     });
 
     res.status(201).json(publicacion);
@@ -104,7 +133,7 @@ exports.actualizar = async (req, res) => {
       return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
     }
 
-    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, activa } = req.body;
+    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, activa, latitud, longitud } = req.body;
 
     if (titulo !== undefined) {
       if (!String(titulo).trim()) {
@@ -129,6 +158,15 @@ exports.actualizar = async (req, res) => {
       publicacion.modalidad = modalidad;
     }
     if (activa !== undefined) publicacion.activa = Boolean(activa);
+
+    if (latitud !== undefined || longitud !== undefined) {
+      const coordenadas = validarCoordenadas(latitud, longitud);
+      if (!coordenadas.ok) {
+        return res.status(400).json({ mensaje: 'La ubicación no es válida.' });
+      }
+      publicacion.latitud = coordenadas.latitud ?? null;
+      publicacion.longitud = coordenadas.longitud ?? null;
+    }
 
     await publicacion.save();
     res.json(publicacion);

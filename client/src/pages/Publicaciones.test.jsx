@@ -206,6 +206,25 @@ describe('Publicaciones', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/no se pudo eliminar/i);
   });
 
+  it('alterna entre vista de lista y de mapa', async () => {
+    publicacionesService.listar.mockResolvedValueOnce([pub()]);
+
+    renderizar();
+    await screen.findByText('Clase de cocina');
+
+    expect(screen.queryByTestId('mapa-publicaciones')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mapa' }));
+
+    expect(screen.getByTestId('mapa-publicaciones')).toBeInTheDocument();
+    expect(screen.queryByText('Clase de cocina')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lista' }));
+
+    expect(await screen.findByText('Clase de cocina')).toBeInTheDocument();
+    expect(screen.queryByTestId('mapa-publicaciones')).not.toBeInTheDocument();
+  });
+
   it('oculta editar/eliminar en publicaciones ajenas', async () => {
     publicacionesService.listar.mockResolvedValueOnce([
       pub({ id: 'ajena', autor_id: 'otro-id' }),

@@ -49,6 +49,14 @@ const Publicacion = sequelize.define('Publicacion', {
   imagen_public_id: {
     type: DataTypes.STRING,
   },
+  latitud: {
+    type: DataTypes.FLOAT,
+    validate: { min: -90, max: 90 },
+  },
+  longitud: {
+    type: DataTypes.FLOAT,
+    validate: { min: -180, max: 180 },
+  },
 }, {
   tableName: 'publicaciones',
   timestamps: true,

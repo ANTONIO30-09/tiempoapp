@@ -5,9 +5,9 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 **Última actualización:** 2026-12-05
 **Rama de integración:** `dev`
-**Último commit en `dev`:** `cdfb59e` (Merge PR #14: módulo de calificaciones)
-**Último commit en `main`:** `64f806f` (Merge PR #13: dev → main, cierre etapa chatbot)
-**Rama de trabajo activa:** `feat/multimedia` (PR pendiente)
+**Último commit en `dev`:** `6d2f819` (Merge PR #15: módulo de multimedia)
+**Último commit en `main`:** `64f806f` (Merge PR #13: dev → main, cierre etapa chatbot — calificaciones y multimedia todavía no pasaron a `main`)
+**Rama de trabajo activa:** `feat/mapa` (PR pendiente)
 
 ---
 
@@ -157,8 +157,26 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 **Nota técnica:** `userEvent.upload` de `@testing-library/user-event` v14 filtra archivos cuyo tipo MIME no calza con el `accept` del `<input>`, así que los tests de "tipo de archivo inválido" usan `fireEvent.change` en su lugar (no filtra por `accept`).
 
-### 6. Mapa interactivo (Leaflet)
-- [ ] Pendiente.
+### 6. Mapa interactivo (Leaflet) — COMPLETADO Y VERIFICADO (en `feat/mapa`, PR pendiente)
+
+**Diseño confirmado:**
+- Alcance: ambos — selector de ubicación al crear/editar una publicación, y vista de mapa general en `/publicaciones` (toggle Lista/Mapa).
+- `react-leaflet` v5 (soporta React 19) + `leaflet` v1.9, teselas de OpenStreetMap (gratis, sin API key).
+- `latitud`/`longitud` son opcionales en `Publicacion`: una publicación sin ubicación simplemente no aparece como pin en el mapa, pero sigue apareciendo en la lista.
+- Centro por defecto del mapa: Cochabamba (`-17.3895, -66.1568`), consistente con el alcance del proyecto.
+
+**Backend:**
+- [x] Migración `20261205150000-add-ubicacion-publicacion.js` (agrega `latitud`, `longitud` a `publicaciones`), aplicada en BD local.
+- [x] Validación de coordenadas en `publicacionController.crear` y `.actualizar` (deben ser números finitos, lat en [-90,90], lng en [-180,180]; ambas o ninguna).
+- [x] 8 tests Jest nuevos (crear y actualizar con coordenadas válidas/inválidas/ausentes) — 140/140 en toda la suite backend.
+
+**Frontend:**
+- [x] `components/mapa/configurarIconosLeaflet.js`: fix del bug conocido de Leaflet+bundlers (los iconos de marcador por defecto no cargan si no se reconfigura la URL).
+- [x] `components/mapa/SelectorUbicacionMapa.jsx`: mapa centrado en Cochabamba, click para marcar, botón "Quitar ubicación"; integrado en `FormularioPublicacion.jsx`.
+- [x] `components/mapa/MapaPublicaciones.jsx`: un marcador por publicación con ubicación, popup con título/modalidad/horas/autor; integrado en `Publicaciones.jsx` con un toggle Lista/Mapa.
+- [x] 146/146 tests Vitest en toda la suite frontend (incluye 2 archivos nuevos de los componentes de mapa, más casos agregados a `FormularioPublicacion` y `Publicaciones`).
+
+**Nota técnica:** no se probó la interacción real de "click en el mapa fija lat/lng" porque Leaflet calcula la posición a partir del tamaño en píxeles real del contenedor, que es 0 en jsdom — se testeó en su lugar que el mapa renderiza, que las coordenadas ya existentes se muestran, y que "Quitar ubicación" limpia el estado. Pendiente de verificación manual en navegador.
 
 ---
 
@@ -219,12 +237,10 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 ## Próximos pasos inmediatos
 
-1. Abrir el PR de `dev` hacia `main` para cerrar la etapa de calificaciones (`cdfb59e` ya está en `dev`, falta el PR a `main`).
-2. Verificación end-to-end manual del módulo de multimedia (subir/cambiar/quitar avatar y foto de publicación) con un usuario real en el navegador.
-3. Abrir PR de `feat/multimedia` hacia `dev`.
-4. Al mergear, abrir PR de `dev` hacia `main` para cerrar esa etapa.
-5. Arrancar el mapa interactivo con Leaflet (único módulo pendiente del alcance original).
-6. Al cerrar cada módulo: PR de `dev` hacia `main`.
+1. Verificación end-to-end manual del módulo de mapa (marcar ubicación al crear/editar una publicación, ver el pin en la vista de mapa, abrir el popup) con un usuario real en el navegador.
+2. Abrir PR de `feat/mapa` hacia `dev`.
+3. Al mergear, abrir el PR de `dev` hacia `main` para cerrar de una vez calificaciones + multimedia + mapa (los tres módulos siguen sin pasar a `main`).
+4. Con esto se completa el alcance original del README (perfiles, créditos, publicaciones, chatbot, calificaciones, multimedia, mapa). Próxima sesión: definir si hay alcance adicional o si el proyecto pasa a fase de pulido/entrega.
 
 ---
 

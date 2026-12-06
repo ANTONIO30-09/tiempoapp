@@ -48,6 +48,8 @@ function mockPublicacion(overrides = {}) {
     activa: overrides.activa ?? true,
     imagen_url: overrides.imagen_url ?? null,
     imagen_public_id: overrides.imagen_public_id ?? null,
+    latitud: overrides.latitud ?? null,
+    longitud: overrides.longitud ?? null,
     save: jest.fn().mockResolvedValue(true),
     destroy: jest.fn().mockResolvedValue(true),
   };
@@ -118,6 +120,45 @@ describe('publicacionController.crear', () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ mensaje: expect.stringMatching(/modalidad inválida/i) })
     );
+  });
+
+  it.each([
+    [200, -66.15],
+    [-17.39, 400],
+    ['abc', -66.15],
+    [-17.39, 'abc'],
+  ])('devuelve 400 si la ubicación es inválida (lat=%p, lng=%p)', async (latitud, longitud) => {
+    const req = {
+      usuario: { id: AUTOR_ID },
+      body: { titulo: 'Clase', horas_estimadas: 2, latitud, longitud },
+    };
+    const res = crearRes();
+
+    await publicacionController.crear(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ mensaje: expect.stringMatching(/ubicación/i) })
+    );
+    expect(Publicacion.create).not.toHaveBeenCalled();
+  });
+
+  it('crea la publicación con latitud/longitud cuando se envían', async () => {
+    const creada = mockPublicacion({ latitud: -17.39, longitud: -66.15 });
+    Publicacion.create.mockResolvedValueOnce(creada);
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      body: { titulo: 'Clase', horas_estimadas: 2, latitud: -17.39, longitud: -66.15 },
+    };
+    const res = crearRes();
+
+    await publicacionController.crear(req, res);
+
+    expect(Publicacion.create).toHaveBeenCalledWith(
+      expect.objectContaining({ latitud: -17.39, longitud: -66.15 })
+    );
+    expect(res.status).toHaveBeenCalledWith(201);
   });
 
   it('crea la publicación con valores por defecto', async () => {
@@ -431,6 +472,58 @@ describe('publicacionController.actualizar', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(pub.save).not.toHaveBeenCalled();
+  });
+
+  it('devuelve 400 si la nueva ubicación es inválida', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      body: { latitud: 200, longitud: -66.15 },
+    };
+    const res = crearRes();
+
+    await publicacionController.actualizar(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(pub.save).not.toHaveBeenCalled();
+  });
+
+  it('actualiza la ubicación cuando se envía latitud y longitud', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID, latitud: null, longitud: null });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      body: { latitud: -17.39, longitud: -66.15 },
+    };
+    const res = crearRes();
+
+    await publicacionController.actualizar(req, res);
+
+    expect(pub.latitud).toBe(-17.39);
+    expect(pub.longitud).toBe(-66.15);
+    expect(pub.save).toHaveBeenCalled();
+  });
+
+  it('no toca la ubicación si no se envía en el body', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID, latitud: -17.39, longitud: -66.15 });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      body: { titulo: 'Solo cambio el título' },
+    };
+    const res = crearRes();
+
+    await publicacionController.actualizar(req, res);
+
+    expect(pub.latitud).toBe(-17.39);
+    expect(pub.longitud).toBe(-66.15);
   });
 
   it('actualiza los campos enviados y guarda', async () => {
