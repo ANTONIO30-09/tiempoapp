@@ -19,7 +19,7 @@ export default function SelectorUbicacionMapa({ latitud, longitud, onCambiar }) 
   return (
     <div className="space-y-1">
       <div
-        className="h-64 w-full rounded-lg overflow-hidden border border-gray-300"
+        className="h-64 w-full rounded-lg overflow-hidden border border-edge"
         data-testid="mapa-selector-ubicacion"
       >
         <MapContainer
@@ -36,7 +36,7 @@ export default function SelectorUbicacionMapa({ latitud, longitud, onCambiar }) 
         </MapContainer>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-zinc-500">
           {tienePosicion
             ? `Ubicación seleccionada: ${latitud.toFixed(5)}, ${longitud.toFixed(5)}`
             : 'Haz click en el mapa para marcar dónde ofreces el servicio (opcional).'}

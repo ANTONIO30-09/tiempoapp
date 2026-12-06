@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { BOTON_PRIMARIO, CAMPO_TERMINAL, ALERTA_ERROR } from '../styles/brutal';
 
 const estadoInicial = {
   nombre: '',
   apellido: '',
   email: '',
   password: '',
-  habilidades: '',
-  descripcion: '',
 };
 
 export default function FormularioRegistro() {
   const { registro } = useAuth();
   const navigate = useNavigate();
   const [datos, setDatos] = useState(estadoInicial);
+  const [mostrarPassword, setMostrarPassword] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -36,11 +36,6 @@ export default function FormularioRegistro() {
       return;
     }
 
-    const habilidades = datos.habilidades
-      .split(',')
-      .map((h) => h.trim())
-      .filter(Boolean);
-
     setEnviando(true);
     try {
       await registro({
@@ -48,8 +43,6 @@ export default function FormularioRegistro() {
         apellido: datos.apellido.trim(),
         email: datos.email.trim(),
         password: datos.password,
-        habilidades,
-        descripcion: datos.descripcion.trim(),
       });
       navigate('/perfil');
     } catch (err) {
@@ -61,93 +54,99 @@ export default function FormularioRegistro() {
   }
 
   return (
-    <form onSubmit={manejarSubmit} className="space-y-4 max-w-md mx-auto bg-white p-6 rounded-lg shadow">
-      <h2 className="text-2xl font-semibold text-gray-900">Crear cuenta</h2>
+    <form
+      onSubmit={manejarSubmit}
+      className="space-y-4 max-w-md w-full bg-surface border-2 border-violet-600 shadow-[8px_8px_0_0_#000000] p-7 pt-0"
+    >
+      <div className="-mx-7 mb-5 flex items-center gap-2 border-b-2 border-edge bg-surface-2 px-4 py-2.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-pink-500" />
+        <span className="h-2.5 w-2.5 rounded-full bg-lime-400" />
+        <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+        <span className="ml-2 font-mono text-[11px] text-zinc-500">
+          // REGISTRO_DE_NODO [NUEVO]
+        </span>
+      </div>
+
+      <h2 className="font-display text-2xl font-bold text-white">Crear cuenta</h2>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600 bg-red-50 p-2 rounded">
+        <p role="alert" className={ALERTA_ERROR}>
           {error}
         </p>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-sm text-gray-700">Nombre</span>
+          <span className="text-sm text-zinc-300">Nombre</span>
           <input
             type="text"
             name="nombre"
             value={datos.nombre}
             onChange={manejarCambio}
-            className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Ana"
+            className={CAMPO_TERMINAL}
           />
         </label>
         <label className="block">
-          <span className="text-sm text-gray-700">Apellido</span>
+          <span className="text-sm text-zinc-300">Apellido</span>
           <input
             type="text"
             name="apellido"
             value={datos.apellido}
             onChange={manejarCambio}
-            className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="García"
+            className={CAMPO_TERMINAL}
           />
         </label>
       </div>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Email</span>
+        <span className="text-sm text-zinc-300">Email</span>
         <input
           type="email"
           name="email"
           value={datos.email}
           onChange={manejarCambio}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          placeholder="tu@email.com"
+          className={CAMPO_TERMINAL}
         />
       </label>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Contraseña</span>
-        <input
-          type="password"
-          name="password"
-          value={datos.password}
-          onChange={manejarCambio}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
-      </label>
-
-      <label className="block">
-        <span className="text-sm text-gray-700">Habilidades (separadas por coma)</span>
-        <input
-          type="text"
-          name="habilidades"
-          value={datos.habilidades}
-          onChange={manejarCambio}
-          placeholder="Ej: jardinería, clases de guitarra, cocina"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
-      </label>
-
-      <label className="block">
-        <span className="text-sm text-gray-700">Descripción</span>
-        <textarea
-          name="descripcion"
-          value={datos.descripcion}
-          onChange={manejarCambio}
-          rows={3}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
+        <span className="text-sm text-zinc-300">Contraseña</span>
+        <div className="relative">
+          <input
+            type={mostrarPassword ? 'text' : 'password'}
+            name="password"
+            value={datos.password}
+            onChange={manejarCambio}
+            placeholder="Mínimo 6 caracteres"
+            className={`${CAMPO_TERMINAL} pr-16`}
+          />
+          <button
+            type="button"
+            onClick={() => setMostrarPassword((v) => !v)}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold uppercase tracking-wide text-zinc-500 hover:text-lime-400 transition-colors"
+          >
+            {mostrarPassword ? 'Ocultar' : 'Mostrar'}
+          </button>
+        </div>
       </label>
 
       <button
         type="submit"
         disabled={enviando}
-        className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+        className={`${BOTON_PRIMARIO} w-full disabled:opacity-50`}
       >
         {enviando ? 'Creando cuenta...' : 'Registrarme'}
       </button>
 
-      <p className="text-sm text-gray-600 text-center">
-        ¿Ya tienes cuenta? <Link to="/login" className="text-indigo-600 hover:underline">Inicia sesión</Link>
+      <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-center text-lime-400 bg-lime-400/10 border-2 border-lime-400 px-3 py-2">
+        [ Bono de bienvenida: +02:00 hrs gratis al crear tu cuenta ]
+      </p>
+
+      <p className="text-sm text-zinc-400 text-center">
+        ¿Ya tienes cuenta? <Link to="/login" className="text-lime-400 hover:underline">Inicia sesión</Link>
       </p>
     </form>
   );

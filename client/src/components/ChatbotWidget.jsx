@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { preguntar } from '../services/chatbotService';
+import { BOTON_PRIMARIO_SM } from '../styles/brutal';
+import avatarBot from '../assets/avatar-bot.png';
 
 const MAX_CHARS = 500;
 const SUGERENCIAS = [
@@ -58,9 +60,9 @@ export default function ChatbotWidget() {
         type="button"
         onClick={() => setAbierto(true)}
         aria-label="Abrir asistente"
-        className="fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-2xl text-white shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        className="chat-lanzador fixed bottom-4 right-4 z-50 h-16 w-16 overflow-hidden rounded-full border-2 border-black bg-violet-700 shadow-[4px_4px_0_0_#000000] focus:outline-none focus:ring-2 focus:ring-lime-400"
       >
-        <span aria-hidden="true">💬</span>
+        <img src={avatarBot} alt="" className="h-full w-full object-cover" />
       </button>
     );
   }
@@ -68,33 +70,48 @@ export default function ChatbotWidget() {
   return (
     <section
       aria-label="Asistente de TIEMPOAPP"
-      className="fixed bottom-4 right-4 z-50 flex h-[28rem] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
+      className="chat-panel fixed bottom-4 right-4 z-50 flex h-[30rem] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden border-2 border-violet-600 bg-surface shadow-[8px_8px_0_0_#000000]"
     >
-      <header className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
-        <div>
-          <p className="text-sm font-semibold">Asistente TIEMPOAPP</p>
-          <p className="text-xs text-indigo-100">Pregunta sobre la plataforma</p>
+      <header className="flex items-center gap-3 border-b-2 border-violet-600 bg-violet-700 px-4 py-3 text-white">
+        <img
+          src={avatarBot}
+          alt=""
+          className="h-9 w-9 shrink-0 border border-black bg-ink object-cover"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[10px] text-violet-200 tracking-widest">ASISTENTE</p>
+          <p className="font-display text-sm font-bold truncate">TIEMPOAPP</p>
         </div>
         <button
           type="button"
           onClick={() => setAbierto(false)}
           aria-label="Cerrar asistente"
-          className="rounded px-2 py-1 text-lg leading-none hover:bg-indigo-500"
+          className="px-2 py-1 text-lg leading-none transition hover:bg-violet-600 active:scale-90"
         >
           ×
         </button>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-gray-50 px-3 py-3" aria-live="polite">
+      <div className="flex-1 space-y-3 overflow-y-auto bg-ink px-3 py-3" aria-live="polite">
         {mensajes.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div
+            key={i}
+            className={`flex items-end gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            {m.role === 'assistant' && (
+              <img
+                src={avatarBot}
+                alt=""
+                className="h-6 w-6 shrink-0 border border-edge bg-surface object-cover"
+              />
+            )}
             <p
-              className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
+              className={`max-w-[78%] whitespace-pre-wrap border px-3 py-2 text-sm ${
                 m.role === 'user'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'border-black bg-violet-700 text-white'
                   : m.error
-                  ? 'bg-red-50 text-red-700'
-                  : 'bg-white text-gray-800 border border-gray-200'
+                  ? 'border-red-500/30 bg-red-500/10 text-red-400'
+                  : 'border-edge bg-surface-2 text-zinc-200'
               }`}
             >
               {m.content}
@@ -103,13 +120,13 @@ export default function ChatbotWidget() {
         ))}
 
         {mensajes.length === 1 && (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-2 pl-8 pt-1">
             {SUGERENCIAS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => enviar(s)}
-                className="rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs text-indigo-700 hover:bg-indigo-50"
+                className="border border-violet-500/40 bg-surface px-2.5 py-1 font-mono text-[11px] uppercase text-violet-300 transition hover:border-lime-400 hover:text-lime-300 active:scale-[0.97]"
               >
                 {s}
               </button>
@@ -118,14 +135,27 @@ export default function ChatbotWidget() {
         )}
 
         {enviando && (
-          <p role="status" className="text-xs italic text-gray-500">
-            Escribiendo…
-          </p>
+          <div className="flex items-end gap-2">
+            <img
+              src={avatarBot}
+              alt=""
+              className="h-6 w-6 shrink-0 border border-edge bg-surface object-cover"
+            />
+            <div
+              role="status"
+              aria-label="El asistente está escribiendo"
+              className="flex items-center gap-1 border border-edge bg-surface-2 px-3 py-2.5"
+            >
+              <span className="chat-punto h-1.5 w-1.5 bg-lime-400" style={{ animationDelay: '0ms' }} />
+              <span className="chat-punto h-1.5 w-1.5 bg-lime-400" style={{ animationDelay: '150ms' }} />
+              <span className="chat-punto h-1.5 w-1.5 bg-lime-400" style={{ animationDelay: '300ms' }} />
+            </div>
+          </div>
         )}
         <div ref={finRef} />
       </div>
 
-      <form onSubmit={manejarSubmit} className="flex gap-2 border-t border-gray-200 bg-white p-3">
+      <form onSubmit={manejarSubmit} className="flex gap-2 border-t border-edge bg-surface p-3">
         <input
           type="text"
           value={texto}
@@ -133,13 +163,9 @@ export default function ChatbotWidget() {
           maxLength={MAX_CHARS}
           placeholder="Escribe tu pregunta…"
           aria-label="Mensaje"
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="flex-1 border border-edge bg-surface-2 px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
         />
-        <button
-          type="submit"
-          disabled={enviando || !texto.trim()}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <button type="submit" disabled={enviando || !texto.trim()} className={BOTON_PRIMARIO_SM}>
           Enviar
         </button>
       </form>

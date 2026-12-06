@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import * as publicacionesService from '../services/publicacionesService';
 import SelectorUbicacionMapa from './mapa/SelectorUbicacionMapa';
+import { BOTON_PRIMARIO, CAMPO, ALERTA_ERROR, BOTON_FANTASMA_NEUTRO } from '../styles/brutal';
 
 const MODALIDADES = [
   { valor: 'presencial', etiqueta: 'Presencial' },
@@ -98,82 +99,82 @@ export default function FormularioPublicacion({
   return (
     <form
       onSubmit={manejarSubmit}
-      className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4"
+      className="panel-aparecer bg-surface border border-edge p-5 space-y-4"
     >
-      <h3 className="text-lg font-semibold text-gray-900">
+      <h3 className="text-lg font-semibold text-white">
         {esEdicion ? 'Editar publicación' : 'Nueva publicación'}
       </h3>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600 bg-red-50 p-2 rounded">
+        <p role="alert" className={ALERTA_ERROR}>
           {error}
         </p>
       )}
 
       <label className="block">
-        <span className="text-sm text-gray-700">Título</span>
+        <span className="text-sm text-zinc-300">Título</span>
         <input
           type="text"
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
           placeholder="Ej: Clases de guitarra para principiantes"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Descripción (opcional)</span>
+        <span className="text-sm text-zinc-300">Descripción (opcional)</span>
         <textarea
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           rows={3}
           placeholder="Detalles del servicio que ofreces"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
-          <span className="text-sm text-gray-700">Horas estimadas</span>
+          <span className="text-sm text-zinc-300">Horas estimadas</span>
           <input
             type="number"
             step="0.25"
             min="0"
             value={horasEstimadas}
             onChange={(e) => setHorasEstimadas(e.target.value)}
-            className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={CAMPO}
           />
         </label>
 
         <label className="block">
-          <span className="text-sm text-gray-700">Ciudad</span>
+          <span className="text-sm text-zinc-300">Ciudad</span>
           <input
             type="text"
             value={ciudad}
             onChange={(e) => setCiudad(e.target.value)}
             placeholder="Cochabamba"
-            className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={CAMPO}
           />
         </label>
       </div>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Habilidades (separadas por coma)</span>
+        <span className="text-sm text-zinc-300">Habilidades (separadas por coma)</span>
         <input
           type="text"
           value={habilidadesTexto}
           onChange={(e) => setHabilidadesTexto(e.target.value)}
           placeholder="Ej: guitarra, música, enseñanza"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Modalidad</span>
+        <span className="text-sm text-zinc-300">Modalidad</span>
         <select
           value={modalidad}
           onChange={(e) => setModalidad(e.target.value)}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         >
           {MODALIDADES.map((m) => (
             <option key={m.valor} value={m.valor}>
@@ -184,7 +185,7 @@ export default function FormularioPublicacion({
       </label>
 
       <div className="block">
-        <span className="text-sm text-gray-700">Ubicación (opcional)</span>
+        <span className="text-sm text-zinc-300">Ubicación (opcional)</span>
         <div className="mt-1">
           <SelectorUbicacionMapa
             latitud={latitud}
@@ -198,7 +199,7 @@ export default function FormularioPublicacion({
       </div>
 
       {esEdicion && (
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
           <input
             type="checkbox"
             checked={activa}
@@ -213,7 +214,7 @@ export default function FormularioPublicacion({
         <button
           type="submit"
           disabled={enviando}
-          className="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className={`${BOTON_PRIMARIO} flex-1 disabled:opacity-50`}
         >
           {enviando
             ? 'Guardando...'
@@ -225,7 +226,7 @@ export default function FormularioPublicacion({
           type="button"
           onClick={onCancelar}
           disabled={enviando}
-          className="px-4 py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+          className={BOTON_FANTASMA_NEUTRO}
         >
           Cancelar
         </button>

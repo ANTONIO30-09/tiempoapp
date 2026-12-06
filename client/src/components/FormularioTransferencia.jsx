@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as creditosService from '../services/creditosService';
 import * as usuarioService from '../services/usuarioService';
 import { useAuth } from '../context/AuthContext';
+import { BOTON_PRIMARIO, CAMPO, ALERTA_ERROR, ALERTA_EXITO, BOTON_FANTASMA_NEUTRO } from '../styles/brutal';
 
 export default function FormularioTransferencia({ onExito, onCancelar }) {
   const { usuario } = useAuth();
@@ -84,18 +85,18 @@ export default function FormularioTransferencia({ onExito, onCancelar }) {
   return (
     <form
       onSubmit={manejarSubmit}
-      className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4"
+      className="panel-aparecer bg-surface border border-edge p-5 space-y-4"
     >
-      <h3 className="text-lg font-semibold text-gray-900">Transferir horas</h3>
+      <h3 className="text-lg font-semibold text-white">Transferir horas</h3>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600 bg-red-50 p-2 rounded">
+        <p role="alert" className={ALERTA_ERROR}>
           {error}
         </p>
       )}
 
       <label className="block">
-        <span className="text-sm text-gray-700">Destinatario</span>
+        <span className="text-sm text-zinc-300">Destinatario</span>
         <input
           type="text"
           value={busqueda}
@@ -105,21 +106,21 @@ export default function FormularioTransferencia({ onExito, onCancelar }) {
           }}
           placeholder="Buscar por nombre o email..."
           disabled={cargandoUsuarios}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
       {!cargandoUsuarios && busqueda && !receptorId && filtrados.length > 0 && (
-        <ul className="border border-gray-200 rounded max-h-40 overflow-auto text-sm">
+        <ul className="border border-edge max-h-40 overflow-auto text-sm">
           {filtrados.slice(0, 6).map((u) => (
             <li key={u.id}>
               <button
                 type="button"
                 onClick={() => seleccionar(u)}
-                className="w-full text-left px-3 py-2 hover:bg-indigo-50"
+                className="w-full text-left px-3 py-2 hover:bg-violet-700/20"
               >
-                <span className="font-medium text-gray-900">{u.nombre} {u.apellido}</span>
-                <span className="block text-xs text-gray-500">{u.email}</span>
+                <span className="font-medium text-white">{u.nombre} {u.apellido}</span>
+                <span className="block text-xs text-zinc-500">{u.email}</span>
               </button>
             </li>
           ))}
@@ -127,35 +128,35 @@ export default function FormularioTransferencia({ onExito, onCancelar }) {
       )}
 
       {!cargandoUsuarios && busqueda && !receptorId && filtrados.length === 0 && (
-        <p className="text-xs text-gray-500">Sin coincidencias.</p>
+        <p className="text-xs text-zinc-500">Sin coincidencias.</p>
       )}
 
       {receptorId && (
-        <p className="text-xs text-green-700 bg-green-50 p-2 rounded">
+        <p className={`${ALERTA_EXITO} text-xs`}>
           Destinatario seleccionado. Puedes cambiar la búsqueda para elegir otro.
         </p>
       )}
 
       <label className="block">
-        <span className="text-sm text-gray-700">Cantidad de horas</span>
+        <span className="text-sm text-zinc-300">Cantidad de horas</span>
         <input
           type="number"
           step="0.25"
           min="0"
           value={horas}
           onChange={(e) => setHoras(e.target.value)}
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Descripción (opcional)</span>
+        <span className="text-sm text-zinc-300">Descripción (opcional)</span>
         <input
           type="text"
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder="Ej: Clase de guitarra"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
       </label>
 
@@ -163,7 +164,7 @@ export default function FormularioTransferencia({ onExito, onCancelar }) {
         <button
           type="submit"
           disabled={enviando}
-          className="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className={`${BOTON_PRIMARIO} flex-1 disabled:opacity-50`}
         >
           {enviando ? 'Enviando...' : 'Confirmar transferencia'}
         </button>
@@ -171,7 +172,7 @@ export default function FormularioTransferencia({ onExito, onCancelar }) {
           type="button"
           onClick={onCancelar}
           disabled={enviando}
-          className="px-4 py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+          className={BOTON_FANTASMA_NEUTRO}
         >
           Cancelar
         </button>

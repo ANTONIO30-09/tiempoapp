@@ -4,6 +4,7 @@ import * as creditosService from '../services/creditosService';
 import CardSaldo from '../components/CardSaldo';
 import FormularioTransferencia from '../components/FormularioTransferencia';
 import HistorialTransacciones from '../components/HistorialTransacciones';
+import { ALERTA_EXITO } from '../styles/brutal';
 
 export default function Creditos() {
   const { usuario } = useAuth();
@@ -45,11 +46,14 @@ export default function Creditos() {
   }
 
   return (
-    <section className="max-w-3xl mx-auto py-6 space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Créditos de tiempo</h1>
+    <section className="max-w-3xl mx-auto space-y-6">
+      <div>
+        <p className="font-mono text-xs text-violet-400 tracking-widest mb-1">BALANCE</p>
+        <h1 className="font-display text-2xl font-bold text-white">Créditos de tiempo</h1>
+      </div>
 
       {mensaje && (
-        <p role="status" className="text-sm text-green-700 bg-green-50 p-3 rounded">
+        <p role="status" className={ALERTA_EXITO}>
           {mensaje}
         </p>
       )}
@@ -67,8 +71,8 @@ export default function Creditos() {
         />
       )}
 
-      <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Movimientos</h2>
+      <div className="bg-surface border border-edge p-5">
+        <h2 className="text-lg font-semibold text-white mb-3">Movimientos</h2>
         <HistorialTransacciones
           transacciones={transacciones}
           usuarioId={usuario?.id}

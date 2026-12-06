@@ -13,7 +13,7 @@ export default function EstrellasPuntaje({ valor = 0, onCambiar = null, tamano =
     >
       {PUNTAJES.map((n) => {
         const activa = n <= valor;
-        const comun = `${tamano} leading-none ${activa ? 'text-amber-500' : 'text-gray-300'}`;
+        const comun = `${tamano} leading-none ${activa ? 'text-amber-400' : 'text-zinc-700'}`;
 
         if (!editable) {
           return (
@@ -31,7 +31,7 @@ export default function EstrellasPuntaje({ valor = 0, onCambiar = null, tamano =
             aria-checked={n === valor}
             aria-label={`${n} ${n === 1 ? 'estrella' : 'estrellas'}`}
             onClick={() => onCambiar(n)}
-            className={`${comun} hover:text-amber-400 transition`}
+            className={`${comun} hover:text-amber-400 hover:scale-125 active:scale-95 transition-transform`}
           >
             ★
           </button>

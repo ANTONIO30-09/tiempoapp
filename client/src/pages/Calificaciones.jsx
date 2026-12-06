@@ -5,6 +5,8 @@ import * as creditosService from '../services/creditosService';
 import EstrellasPuntaje from '../components/EstrellasPuntaje';
 import TarjetaCalificacion from '../components/TarjetaCalificacion';
 import FormularioCalificacion from '../components/FormularioCalificacion';
+import EstadoVacio from '../components/EstadoVacio';
+import { ALERTA_ERROR, ALERTA_EXITO, BOTON_PRIMARIO } from '../styles/brutal';
 
 const PESTANAS = [
   { valor: 'recibidas', etiqueta: 'Recibidas' },
@@ -100,24 +102,25 @@ export default function Calificaciones() {
   }
 
   return (
-    <section className="max-w-3xl mx-auto py-6 space-y-6">
+    <section className="max-w-3xl mx-auto space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-gray-900">Calificaciones</h1>
+        <p className="font-mono text-xs text-violet-400 tracking-widest mb-1">REPUTACIÓN</p>
+        <h1 className="font-display text-2xl font-bold text-white">Calificaciones</h1>
       </header>
 
       {mensaje && (
-        <p role="status" className="text-sm text-green-700 bg-green-50 p-3 rounded">
+        <p role="status" className={ALERTA_EXITO}>
           {mensaje}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded">
+        <p role="alert" className={ALERTA_ERROR}>
           {error}
         </p>
       )}
 
-      <nav className="flex gap-2 border-b border-gray-200">
+      <nav className="flex gap-2 border-b border-edge">
         {PESTANAS.map((p) => (
           <button
             key={p.valor}
@@ -125,8 +128,8 @@ export default function Calificaciones() {
             onClick={() => setPestana(p.valor)}
             className={`px-4 py-2 text-sm font-semibold border-b-2 transition ${
               pestana === p.valor
-                ? 'border-indigo-600 text-indigo-700'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-violet-500 text-violet-300'
+                : 'border-transparent text-zinc-500 hover:text-zinc-300'
             }`}
           >
             {p.etiqueta}
@@ -135,7 +138,7 @@ export default function Calificaciones() {
       </nav>
 
       {cargando && (
-        <p className="text-sm text-gray-500" role="status">
+        <p className="text-sm text-zinc-500" role="status">
           Cargando calificaciones...
         </p>
       )}
@@ -152,23 +155,21 @@ export default function Calificaciones() {
 
       {!cargando && pestana === 'recibidas' && (
         <div className="space-y-4">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Promedio recibido</p>
-              <div className="flex items-center gap-2 mt-1">
-                <EstrellasPuntaje valor={Math.round(recibidas.promedio)} />
-                <span className="text-sm text-gray-700">
-                  {recibidas.promedio} ({recibidas.total}{' '}
-                  {recibidas.total === 1 ? 'calificación' : 'calificaciones'})
-                </span>
-              </div>
+          <div className="bg-surface border-2 border-violet-600 p-6">
+            <p className="font-mono text-xs text-violet-400 tracking-widest">PROMEDIO RECIBIDO</p>
+            <div className="flex items-center gap-2 mt-2">
+              <EstrellasPuntaje valor={Math.round(recibidas.promedio)} />
+              <span className="text-sm text-zinc-300">
+                {recibidas.promedio} ({recibidas.total}{' '}
+                {recibidas.total === 1 ? 'calificación' : 'calificaciones'})
+              </span>
             </div>
           </div>
 
           {recibidas.calificaciones.length === 0 && (
-            <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-xl p-5">
-              Todavía no recibiste calificaciones.
-            </p>
+            <EstadoVacio titulo="Todavía no recibiste calificaciones.">
+              Aparecerán aquí cuando alguien califique un trueque contigo.
+            </EstadoVacio>
           )}
 
           {recibidas.calificaciones.map((c) => (
@@ -180,9 +181,9 @@ export default function Calificaciones() {
       {!cargando && pestana === 'emitidas' && (
         <div className="space-y-4">
           {transaccionesEnviadas.length === 0 && (
-            <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-xl p-5">
-              No tienes transferencias enviadas para calificar.
-            </p>
+            <EstadoVacio titulo="No tienes transferencias enviadas para calificar.">
+              Cuando envíes horas a alguien, podrás calificar la experiencia aquí.
+            </EstadoVacio>
           )}
 
           {transaccionesEnviadas.map((t) => {
@@ -207,19 +208,15 @@ export default function Calificaciones() {
             return (
               <article
                 key={t.id}
-                className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex items-center justify-between gap-3 flex-wrap"
+                className="bg-surface border border-edge p-5 flex items-center justify-between gap-3 flex-wrap"
               >
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">
+                  <p className="text-sm font-semibold text-white">
                     {t.horas} h enviadas a {receptorNombre}
                   </p>
-                  {t.descripcion && <p className="text-xs text-gray-500">{t.descripcion}</p>}
+                  {t.descripcion && <p className="text-xs text-zinc-500">{t.descripcion}</p>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => abrirCrear(t)}
-                  className="bg-indigo-600 text-white text-sm font-semibold px-3 py-1.5 rounded hover:bg-indigo-700 transition"
-                >
+                <button type="button" onClick={() => abrirCrear(t)} className={BOTON_PRIMARIO}>
                   Calificar
                 </button>
               </article>

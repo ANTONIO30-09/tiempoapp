@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import * as multimediaService from '../services/multimediaService';
 import { validarImagen } from '../utils/validarImagen';
+import { BOTON_FANTASMA_VIOLETA, BOTON_FANTASMA_ROJO } from '../styles/brutal';
 
 export default function SubidaAvatar() {
   const { usuario, actualizarPerfil } = useAuth();
@@ -55,7 +56,7 @@ export default function SubidaAvatar() {
 
   return (
     <div className="flex items-center gap-4">
-      <div className="h-16 w-16 rounded-full overflow-hidden bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-lg shrink-0">
+      <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-violet-600 bg-violet-700/20 flex items-center justify-center text-violet-300 font-display font-bold text-lg shrink-0">
         {usuario.avatar_url ? (
           <img src={usuario.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
         ) : (
@@ -69,7 +70,7 @@ export default function SubidaAvatar() {
             type="button"
             onClick={abrirSelector}
             disabled={subiendo}
-            className="text-sm font-semibold px-3 py-1.5 rounded border border-indigo-200 text-indigo-700 hover:bg-indigo-50 transition disabled:opacity-50"
+            className={BOTON_FANTASMA_VIOLETA}
           >
             {subiendo ? 'Subiendo...' : usuario.avatar_url ? 'Cambiar foto' : 'Subir foto'}
           </button>
@@ -78,14 +79,14 @@ export default function SubidaAvatar() {
               type="button"
               onClick={manejarQuitar}
               disabled={subiendo}
-              className="text-sm font-semibold px-3 py-1.5 rounded border border-red-200 text-red-700 hover:bg-red-50 transition disabled:opacity-50"
+              className={BOTON_FANTASMA_ROJO}
             >
               Quitar
             </button>
           )}
         </div>
         {error && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-400">
             {error}
           </p>
         )}

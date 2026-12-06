@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import * as calificacionesService from '../services/calificacionesService';
 import EstrellasPuntaje from './EstrellasPuntaje';
+import { BOTON_PRIMARIO, CAMPO, ALERTA_ERROR, BOTON_FANTASMA_NEUTRO } from '../styles/brutal';
 
 const COMENTARIO_MAX = 500;
 
@@ -59,37 +60,37 @@ export default function FormularioCalificacion({
   return (
     <form
       onSubmit={manejarSubmit}
-      className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4"
+      className="panel-aparecer bg-surface border border-edge p-5 space-y-4"
     >
-      <h3 className="text-lg font-semibold text-gray-900">
+      <h3 className="text-lg font-semibold text-white">
         {esEdicion ? 'Editar calificación' : 'Calificar'}
         {!esEdicion && receptorNombre ? ` a ${receptorNombre}` : ''}
       </h3>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600 bg-red-50 p-2 rounded">
+        <p role="alert" className={ALERTA_ERROR}>
           {error}
         </p>
       )}
 
       <div className="block">
-        <span className="text-sm text-gray-700">Puntaje</span>
+        <span className="text-sm text-zinc-300">Puntaje</span>
         <div className="mt-1">
           <EstrellasPuntaje valor={puntaje} onCambiar={setPuntaje} tamano="text-2xl" />
         </div>
       </div>
 
       <label className="block">
-        <span className="text-sm text-gray-700">Comentario (opcional)</span>
+        <span className="text-sm text-zinc-300">Comentario (opcional)</span>
         <textarea
           value={comentario}
           onChange={(e) => setComentario(e.target.value)}
           rows={3}
           maxLength={COMENTARIO_MAX}
           placeholder="Cuéntanos cómo fue la experiencia"
-          className="mt-1 w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={CAMPO}
         />
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-zinc-600">
           {comentario.trim().length}/{COMENTARIO_MAX}
         </span>
       </label>
@@ -98,7 +99,7 @@ export default function FormularioCalificacion({
         <button
           type="submit"
           disabled={enviando}
-          className="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+          className={`${BOTON_PRIMARIO} flex-1 disabled:opacity-50`}
         >
           {enviando ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Enviar calificación'}
         </button>
@@ -106,7 +107,7 @@ export default function FormularioCalificacion({
           type="button"
           onClick={onCancelar}
           disabled={enviando}
-          className="px-4 py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+          className={BOTON_FANTASMA_NEUTRO}
         >
           Cancelar
         </button>
