@@ -103,6 +103,17 @@ GET /api/creditos/historial — Historial de movimientos del usuario autenticado
 
 GET /api/creditos/saldo — Saldo actual de horas del usuario autenticado.
 
+Calificaciones (requieren Authorization: Bearer <token>)
+POST /api/calificaciones — Crea una calificación (transaccion_id, puntaje 1-5, comentario opcional). Solo quien envió la transferencia puede calificar, y solo una vez por transacción.
+
+GET /api/calificaciones/usuario/:id — Calificaciones recibidas por un usuario, con promedio y total.
+
+GET /api/calificaciones/usuario/:id/emitidas — Calificaciones emitidas por un usuario.
+
+PUT /api/calificaciones/:id — Actualiza puntaje y/o comentario (solo el autor).
+
+DELETE /api/calificaciones/:id — Elimina una calificación (solo el autor).
+
 Publicaciones (requieren Authorization: Bearer <token>)
 GET /api/publicaciones — Lista publicaciones activas. Acepta query params: habilidad, ciudad, texto (búsqueda libre en título).
 
@@ -127,6 +138,8 @@ Rutas del frontend
 
 /publicaciones — Listado, filtros, creación y edición inline de publicaciones (ruta protegida).
 
+/calificaciones — Pestañas "Recibidas" (promedio + lista) y "Emitidas" (transacciones enviadas, con botón para calificar o editar/eliminar la calificación ya hecha) (ruta protegida).
+
 Estado del proyecto
 ☑ Inicialización del repositorio y estructura base.
 ☑ Backend del módulo de gestión de perfiles de usuario (auth + CRUD).
@@ -134,7 +147,7 @@ Estado del proyecto
 ☑ Módulo de créditos de tiempo (transferencias atómicas + historial).
 ☑ Módulo de publicaciones / servicios (CRUD con filtros y control de autoría).
 ☑ Chatbot asistente con IA (Groq).
-□ Módulo de calificaciones.
+☑ Módulo de calificaciones.
 □ Elementos multimedia.
 □ Mapa interactivo con Leaflet.
 Para el detalle por módulo y decisiones técnicas, ver PROGRESS.md.

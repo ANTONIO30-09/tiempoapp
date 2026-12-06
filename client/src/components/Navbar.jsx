@@ -36,6 +36,9 @@ export default function Navbar() {
               <NavLink to="/creditos" className={enlaceClase}>
                 Créditos
               </NavLink>
+              <NavLink to="/calificaciones" className={enlaceClase}>
+                Calificaciones
+              </NavLink>
               <NavLink to="/perfil" className={enlaceClase}>
                 {usuario?.nombre || 'Perfil'}
               </NavLink>
