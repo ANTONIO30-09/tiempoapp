@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import Perfil from './pages/Perfil';
 import Creditos from './pages/Creditos';
 import Publicaciones from './pages/Publicaciones';
+import Calificaciones from './pages/Calificaciones';
 
 function Layout() {
   const { autenticado } = useAuth();
@@ -66,6 +67,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Publicaciones />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calificaciones"
+          element={
+            <ProtectedRoute>
+              <Calificaciones />
             </ProtectedRoute>
           }
         />

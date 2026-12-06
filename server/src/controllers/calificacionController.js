@@ -78,7 +78,7 @@ exports.listarPorUsuario = async (req, res) => {
 
     const calificaciones = await Calificacion.findAll({
       where: { receptor_id: id },
-      include: [{ model: Usuario, as: 'autor', attributes: ['id', 'nombre'] }],
+      include: [{ model: Usuario, as: 'autor', attributes: ['id', 'nombre', 'apellido'] }],
       order: [['created_at', 'DESC']],
     });
 
@@ -98,6 +98,31 @@ exports.listarPorUsuario = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ mensaje: 'Error al obtener las calificaciones.' });
+  }
+};
+
+exports.listarEmitidasPorUsuario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!UUID_REGEX.test(String(id))) {
+      return res.status(400).json({ mensaje: 'Id de usuario inválido.' });
+    }
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+    }
+
+    const calificaciones = await Calificacion.findAll({
+      where: { autor_id: id },
+      include: [{ model: Usuario, as: 'receptor', attributes: ['id', 'nombre', 'apellido'] }],
+      order: [['created_at', 'DESC']],
+    });
+
+    res.json(calificaciones);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al obtener las calificaciones emitidas.' });
   }
 };
 

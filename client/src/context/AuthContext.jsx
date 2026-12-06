@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import * as authService from '../services/authService';
-import { TOKEN_KEY, USUARIO_KEY } from '../services/api';
+import { TOKEN_KEY, USUARIO_KEY, EVENTO_NO_AUTORIZADO } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -59,6 +59,11 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUsuario(null);
   }
+
+  useEffect(() => {
+    window.addEventListener(EVENTO_NO_AUTORIZADO, logout);
+    return () => window.removeEventListener(EVENTO_NO_AUTORIZADO, logout);
+  }, []);
 
   function actualizarPerfil(datos) {
     setUsuario((prev) => (prev ? { ...prev, ...datos } : prev));

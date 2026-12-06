@@ -3,11 +3,11 @@
 Estado actual del proyecto, decisiones técnicas y próximos pasos.
 Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
-**Última actualización:** 2026-09-29
+**Última actualización:** 2026-12-05
 **Rama de integración:** `dev`
 **Último commit en `dev`:** `fcac3de` (Merge PR #8: módulo de créditos de tiempo)
 **Último commit en `main`:** `d7a401e` (Merge PR #9: dev → main, cierre Etapa 2)
-**Rama de trabajo activa:** `feat/publicaciones-servicios` (PR pendiente)
+**Rama de trabajo activa:** `feat/calificaciones` (PR pendiente)
 
 ---
 
@@ -104,8 +104,33 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 **Incidente durante el humo (no es bug, documentado para la próxima):**
 - El token de `ana.test@ejemplo.com` estaba expirado en `localStorage`. El interceptor axios de `api.js` borra `token` y `usuario` ante un 401, pero `AuthContext` mantiene el estado React en memoria. Resultado: navbar sigue mostrando sesión activa pero todos los endpoints devuelven 401. Se resolvió haciendo logout manual y login con usuario fresco. Anotado como deuda técnica más abajo.
 
-### 4. Calificaciones
-- [ ] Pendiente.
+### 4. Calificaciones — COMPLETADO Y VERIFICADO (en `feat/calificaciones`, PR pendiente)
+
+**Diseño confirmado:**
+- Una calificación por transacción (`transaccion_id` único), no por par de usuarios.
+- Solo quien **envió** la transferencia (`emisor_id` de la transacción) puede calificar; el receptor no puede autocalificarse ni calificar la transacción que recibió.
+- `puntaje`: entero 1-5. `comentario`: opcional, máx. 500 caracteres.
+- Edición/borrado: solo el autor de la calificación.
+- Promedio y total se calculan en el backend (`AVG`/`COUNT` vía SQL), no en el cliente.
+
+**Backend:**
+- [x] Migración `20261202130000-create-calificacion.js` aplicada en BD local (FKs a `transacciones` y `usuarios`, índice único en `transaccion_id`).
+- [x] Modelo `Calificacion` con asociaciones en `models/index.js` (`autor`, `receptor`, `transaccion`).
+- [x] Controlador `calificacionController` con `crear`, `listarPorUsuario` (recibidas + promedio/total), `listarEmitidasPorUsuario`, `actualizar`, `eliminar`.
+- [x] Control de autoría inline (mismo patrón que `usuarioController`/`publicacionController`).
+- [x] Rutas `/api/calificaciones` (todas protegidas con `auth`).
+- [x] 36 tests Jest del controlador (crear/listar recibidas/listar emitidas/actualizar/eliminar + 401/403/404/409/500).
+
+**Frontend:**
+- [x] Servicio `calificacionesService` (`crear`, `listarRecibidas`, `listarEmitidas`, `actualizar`, `eliminar`).
+- [x] `EstrellasPuntaje` (selector editable y vista de solo lectura, 1-5 estrellas).
+- [x] `FormularioCalificacion` en modo dual crear/editar, con validación local y contador de caracteres.
+- [x] `TarjetaCalificacion` con puntaje, comentario, persona (autor o receptor) y botones Editar/Eliminar solo si corresponde.
+- [x] Página `/calificaciones` protegida, con pestañas "Recibidas" (promedio + lista, solo lectura) y "Emitidas" (cruza el historial de `/creditos` con las calificaciones ya emitidas: muestra botón "Calificar" en transacciones pendientes, o la calificación editable si ya existe).
+- [x] Enlace "Calificaciones" en navbar (solo autenticado).
+- [x] 38 tests frontend (8 service + 3 estrellas + 5 tarjeta + 11 formulario + 11 página).
+
+**Nota de diseño:** la pestaña "Emitidas" necesitaba saber, para cada transacción enviada, si ya tenía calificación (para decidir entre mostrar "Calificar" o la tarjeta editable). Esto no lo cubría `listarPorUsuario` (que filtra por `receptor_id`), así que se agregó `listarEmitidasPorUsuario` (filtra por `autor_id`) en vez de acoplar `creditosController.historial` con el modelo `Calificacion`.
 
 ### 5. Multimedia
 - [ ] Pendiente. Almacenamiento por definir (local, Cloudinary o S3).
@@ -163,7 +188,7 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 - **Validación de email:** delegada a `isEmail` de Sequelize. Podría endurecerse.
 - **Carga de avatares:** `avatar_url` existe pero no hay endpoint de subida.
 - **Datos de prueba en BD local:** quedaron usuarios y transacciones sintéticas. Limpiar antes del cierre de etapa si se desea empezar de cero.
-- **Bug UX — 401 sin logout automático:** al expirar el token, el interceptor de `api.js` limpia `localStorage` pero `AuthContext` no reacciona, dejando la UI en estado inconsistente (navbar con sesión aparente + endpoints devolviendo 401). Fix propuesto: evento global que `AuthContext` escuche para hacer logout. Prioridad: media.
+- ~~**Bug UX — 401 sin logout automático**~~ CORREGIDO (2026-12-05): el interceptor de `api.js` ahora dispara `window.dispatchEvent(new Event(EVENTO_NO_AUTORIZADO))` al recibir un 401, además de limpiar `localStorage`. `AuthContext` escucha ese evento (`useEffect` + `window.addEventListener`) y llama a `logout()`, lo que pone `autenticado=false` y `ProtectedRoute` redirige a `/login`. Tests en `api.test.js` y `AuthContext.test.jsx`.
 - **Bug UX — mensaje de error en verde en `Creditos.jsx`:** hay un solo `useState('mensaje')` reutilizado para éxito y error, siempre con estilo `text-green-700 bg-green-50`. El error de carga aparece en verde. Fix propuesto: separar `mensaje` y `error` con estilos distintos. Prioridad: baja.
 - **Warning `act(...)` en `FormularioTransferencia.test.jsx`:** actualización de estado de React no envuelta en `act()` durante los tests. No rompe nada pero ensucia la salida de Vitest. Fix propuesto: envolver los `render`/interacciones problemáticas. Prioridad: baja.
 - **Mojibake en PROGRESS.md y README.md:** corregido en commit de documentación del cierre del módulo de publicaciones (2026-09-29).
@@ -172,13 +197,11 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 ## Próximos pasos inmediatos
 
-1. Abrir PR de `feat/publicaciones-servicios` hacia `dev`.
-2. Al mergear, abrir PR de `dev` hacia `main` para cerrar Etapa 3.
-3. Arrancar el módulo de calificaciones:
-   - Modelo `Calificacion` (autor, receptor, publicación/transacción asociada, puntaje, comentario).
-   - Endpoints CRUD + regla de "solo se puede calificar tras una transacción".
-   - Vista de calificaciones por usuario.
-4. Al cerrar cada módulo: PR de `dev` hacia `main`.
+1. Verificación end-to-end manual del módulo de calificaciones (crear, editar, eliminar, ver promedio) con dos usuarios reales, como se hizo con créditos y publicaciones.
+2. Abrir PR de `feat/calificaciones` hacia `dev`.
+3. Al mergear, abrir PR de `dev` hacia `main` para cerrar Etapa 4.
+4. Arrancar el módulo de multimedia (almacenamiento por definir) o el mapa interactivo con Leaflet.
+5. Al cerrar cada módulo: PR de `dev` hacia `main`.
 
 ---
 
