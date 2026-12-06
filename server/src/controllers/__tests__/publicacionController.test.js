@@ -1,6 +1,7 @@
 const { Op } = require('sequelize');
 const { Publicacion } = require('../../models');
 const publicacionController = require('../publicacionController');
+const multimediaService = require('../../services/multimediaService');
 
 jest.mock('../../models', () => ({
   Usuario: {},
@@ -16,6 +17,11 @@ jest.mock('sequelize', () => ({
     contains: Symbol('contains'),
     iLike: Symbol('iLike'),
   },
+}));
+
+jest.mock('../../services/multimediaService', () => ({
+  subirImagen: jest.fn(),
+  eliminarImagen: jest.fn(),
 }));
 
 function crearRes() {
@@ -40,6 +46,8 @@ function mockPublicacion(overrides = {}) {
     ciudad: overrides.ciudad || 'Cochabamba',
     modalidad: overrides.modalidad || 'presencial',
     activa: overrides.activa ?? true,
+    imagen_url: overrides.imagen_url ?? null,
+    imagen_public_id: overrides.imagen_public_id ?? null,
     save: jest.fn().mockResolvedValue(true),
     destroy: jest.fn().mockResolvedValue(true),
   };
@@ -546,5 +554,163 @@ describe('publicacionController.eliminar', () => {
     await publicacionController.eliminar(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
+  });
+});
+
+describe('publicacionController.subirImagen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('devuelve 400 si no se envía archivo', async () => {
+    const req = { usuario: { id: AUTOR_ID }, params: { id: PUBLICACION_ID }, file: undefined };
+    const res = crearRes();
+
+    await publicacionController.subirImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(Publicacion.findByPk).not.toHaveBeenCalled();
+  });
+
+  it('devuelve 404 si la publicación no existe', async () => {
+    Publicacion.findByPk.mockResolvedValueOnce(null);
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      file: { buffer: Buffer.from('img') },
+    };
+    const res = crearRes();
+
+    await publicacionController.subirImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('devuelve 403 si el usuario no es el autor', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+    const req = {
+      usuario: { id: OTRO_ID },
+      params: { id: PUBLICACION_ID },
+      file: { buffer: Buffer.from('img') },
+    };
+    const res = crearRes();
+
+    await publicacionController.subirImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(multimediaService.subirImagen).not.toHaveBeenCalled();
+  });
+
+  it('sube la imagen, guarda url/public_id y borra la imagen anterior', async () => {
+    const pub = mockPublicacion({
+      autor_id: AUTOR_ID,
+      imagen_url: 'https://old.example/antigua.jpg',
+      imagen_public_id: 'tiempoapp/publicaciones/vieja',
+    });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+    multimediaService.subirImagen.mockResolvedValueOnce({
+      url: 'https://cloudinary.example/nueva.jpg',
+      public_id: 'tiempoapp/publicaciones/nueva',
+    });
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      file: { buffer: Buffer.from('img') },
+    };
+    const res = crearRes();
+
+    await publicacionController.subirImagen(req, res);
+
+    expect(multimediaService.subirImagen).toHaveBeenCalledWith(
+      req.file.buffer,
+      'tiempoapp/publicaciones'
+    );
+    expect(pub.imagen_url).toBe('https://cloudinary.example/nueva.jpg');
+    expect(pub.imagen_public_id).toBe('tiempoapp/publicaciones/nueva');
+    expect(pub.save).toHaveBeenCalled();
+    expect(multimediaService.eliminarImagen).toHaveBeenCalledWith(
+      'tiempoapp/publicaciones/vieja'
+    );
+    expect(res.json).toHaveBeenCalledWith(pub);
+  });
+
+  it('devuelve 500 si Cloudinary falla', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+    multimediaService.subirImagen.mockRejectedValueOnce(new Error('cloudinary caído'));
+
+    const req = {
+      usuario: { id: AUTOR_ID },
+      params: { id: PUBLICACION_ID },
+      file: { buffer: Buffer.from('img') },
+    };
+    const res = crearRes();
+
+    await publicacionController.subirImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+});
+
+describe('publicacionController.eliminarImagen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('devuelve 404 si la publicación no existe', async () => {
+    Publicacion.findByPk.mockResolvedValueOnce(null);
+    const req = { usuario: { id: AUTOR_ID }, params: { id: PUBLICACION_ID } };
+    const res = crearRes();
+
+    await publicacionController.eliminarImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('devuelve 403 si el usuario no es el autor', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+    const req = { usuario: { id: OTRO_ID }, params: { id: PUBLICACION_ID } };
+    const res = crearRes();
+
+    await publicacionController.eliminarImagen(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(multimediaService.eliminarImagen).not.toHaveBeenCalled();
+  });
+
+  it('borra la imagen en Cloudinary y limpia los campos', async () => {
+    const pub = mockPublicacion({
+      autor_id: AUTOR_ID,
+      imagen_url: 'https://cloudinary.example/vieja.jpg',
+      imagen_public_id: 'tiempoapp/publicaciones/vieja',
+    });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+
+    const req = { usuario: { id: AUTOR_ID }, params: { id: PUBLICACION_ID } };
+    const res = crearRes();
+
+    await publicacionController.eliminarImagen(req, res);
+
+    expect(multimediaService.eliminarImagen).toHaveBeenCalledWith(
+      'tiempoapp/publicaciones/vieja'
+    );
+    expect(pub.imagen_url).toBeNull();
+    expect(pub.imagen_public_id).toBeNull();
+    expect(pub.save).toHaveBeenCalled();
+  });
+
+  it('no llama a Cloudinary si no había imagen', async () => {
+    const pub = mockPublicacion({ autor_id: AUTOR_ID });
+    Publicacion.findByPk.mockResolvedValueOnce(pub);
+
+    const req = { usuario: { id: AUTOR_ID }, params: { id: PUBLICACION_ID } };
+    const res = crearRes();
+
+    await publicacionController.eliminarImagen(req, res);
+
+    expect(multimediaService.eliminarImagen).not.toHaveBeenCalled();
   });
 });

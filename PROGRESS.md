@@ -5,9 +5,9 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 **Última actualización:** 2026-12-05
 **Rama de integración:** `dev`
-**Último commit en `dev`:** `fcac3de` (Merge PR #8: módulo de créditos de tiempo)
-**Último commit en `main`:** `d7a401e` (Merge PR #9: dev → main, cierre Etapa 2)
-**Rama de trabajo activa:** `feat/calificaciones` (PR pendiente)
+**Último commit en `dev`:** `cdfb59e` (Merge PR #14: módulo de calificaciones)
+**Último commit en `main`:** `64f806f` (Merge PR #13: dev → main, cierre etapa chatbot)
+**Rama de trabajo activa:** `feat/multimedia` (PR pendiente)
 
 ---
 
@@ -132,8 +132,30 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 **Nota de diseño:** la pestaña "Emitidas" necesitaba saber, para cada transacción enviada, si ya tenía calificación (para decidir entre mostrar "Calificar" o la tarjeta editable). Esto no lo cubría `listarPorUsuario` (que filtra por `receptor_id`), así que se agregó `listarEmitidasPorUsuario` (filtra por `autor_id`) en vez de acoplar `creditosController.historial` con el modelo `Calificacion`.
 
-### 5. Multimedia
-- [ ] Pendiente. Almacenamiento por definir (local, Cloudinary o S3).
+### 5. Multimedia — COMPLETADO Y VERIFICADO (en `feat/multimedia`, PR pendiente)
+
+**Diseño confirmado:**
+- Almacenamiento: **Cloudinary** (capa gratuita, sin tarjeta). Se descartó Firebase Storage porque desde oct-2024 Google exige plan Blaze (facturación) incluso dentro de la capa gratuita. Se descartó disco local porque el plan es desplegar en Render, cuyo filesystem es efímero (se pierde en cada redeploy/reinicio salvo "Persistent Disk" de pago).
+- Alcance: avatares de usuario (`avatar_url` ya existía en el modelo, faltaba el endpoint de subida) y fotos de publicaciones (`imagen_url`, campo nuevo).
+- Validación: solo jpg/png/webp, máx. 5 MB, en cliente (`validarImagen.js`) y servidor (`multer` fileFilter + límite).
+- Al reemplazar o quitar una imagen, se borra la anterior en Cloudinary (se guarda `public_id` junto a la URL para poder hacerlo).
+
+**Backend:**
+- [x] Migración `20261205140000-add-multimedia-fields.js` (agrega `avatar_public_id` a `usuarios`, `imagen_url` e `imagen_public_id` a `publicaciones`), aplicada en BD local.
+- [x] `config/cloudinary.js` (configuración del SDK) y `services/multimediaService.js` (`subirImagen`, `eliminarImagen`, con tests mockeando el SDK).
+- [x] `middleware/upload.js`: `multer` en memoria, filtro de tipo y límite de 5 MB; errores capturados por un middleware de error en `app.js` que responde 400 en JSON (no el HTML por defecto de Express).
+- [x] `usuarioController.subirAvatar` / `eliminarAvatar` + rutas `POST/DELETE /api/usuarios/:id/avatar` (control de autoría: solo el propio usuario).
+- [x] `publicacionController.subirImagen` / `eliminarImagen` + rutas `POST/DELETE /api/publicaciones/:id/imagen` (control de autoría: solo el autor).
+- [x] 23 tests Jest nuevos (multimediaService + ambos controladores) — 132/132 en toda la suite backend.
+
+**Frontend:**
+- [x] `services/multimediaService.js` (sube `FormData` con `Content-Type` sin forzar, para que el navegador fije el boundary del multipart).
+- [x] `utils/validarImagen.js` compartido entre avatar y publicaciones.
+- [x] `components/SubidaAvatar.jsx`: círculo con avatar o iniciales, botones Subir/Cambiar/Quitar, integrado en `Perfil.jsx`.
+- [x] `TarjetaPublicacion.jsx`: muestra la foto si existe (visible a cualquiera) y botones Subir/Cambiar/Quitar foto solo para el autor.
+- [x] 137/137 tests Vitest en toda la suite frontend (incluye 4 archivos nuevos: `multimediaService`, `validarImagen`, `SubidaAvatar`, más casos agregados a `TarjetaPublicacion`).
+
+**Nota técnica:** `userEvent.upload` de `@testing-library/user-event` v14 filtra archivos cuyo tipo MIME no calza con el `accept` del `<input>`, así que los tests de "tipo de archivo inválido" usan `fireEvent.change` en su lugar (no filtra por `accept`).
 
 ### 6. Mapa interactivo (Leaflet)
 - [ ] Pendiente.
@@ -186,7 +208,7 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 - **Refactor a middleware:** los checks de autoría están inline en `usuarioController`, `creditosController` y `publicacionController`. Con tres repeticiones ya justifica extraer un middleware reutilizable `esMismoUsuario`.
 - **Roles/administradores:** sin sistema de roles. Si se necesita admin que modifique otros, agregar campo `rol` al modelo `Usuario`.
 - **Validación de email:** delegada a `isEmail` de Sequelize. Podría endurecerse.
-- **Carga de avatares:** `avatar_url` existe pero no hay endpoint de subida.
+- ~~**Carga de avatares**~~ RESUELTO (2026-12-05): endpoint `POST /api/usuarios/:id/avatar` vía Cloudinary (ver sección "Multimedia" arriba).
 - **Datos de prueba en BD local:** quedaron usuarios y transacciones sintéticas. Limpiar antes del cierre de etapa si se desea empezar de cero.
 - ~~**Bug UX — 401 sin logout automático**~~ CORREGIDO (2026-12-05): el interceptor de `api.js` ahora dispara `window.dispatchEvent(new Event(EVENTO_NO_AUTORIZADO))` al recibir un 401, además de limpiar `localStorage`. `AuthContext` escucha ese evento (`useEffect` + `window.addEventListener`) y llama a `logout()`, lo que pone `autenticado=false` y `ProtectedRoute` redirige a `/login`. Tests en `api.test.js` y `AuthContext.test.jsx`.
 - **Bug UX — mensaje de error en verde en `Creditos.jsx`:** hay un solo `useState('mensaje')` reutilizado para éxito y error, siempre con estilo `text-green-700 bg-green-50`. El error de carga aparece en verde. Fix propuesto: separar `mensaje` y `error` con estilos distintos. Prioridad: baja.
@@ -197,16 +219,16 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 ## Próximos pasos inmediatos
 
-1. Verificación end-to-end manual del módulo de calificaciones (crear, editar, eliminar, ver promedio) con dos usuarios reales, como se hizo con créditos y publicaciones.
-2. Abrir PR de `feat/calificaciones` hacia `dev`.
-3. Al mergear, abrir PR de `dev` hacia `main` para cerrar Etapa 4.
-4. Arrancar el módulo de multimedia (almacenamiento por definir) o el mapa interactivo con Leaflet.
-5. Al cerrar cada módulo: PR de `dev` hacia `main`.
+1. Abrir el PR de `dev` hacia `main` para cerrar la etapa de calificaciones (`cdfb59e` ya está en `dev`, falta el PR a `main`).
+2. Verificación end-to-end manual del módulo de multimedia (subir/cambiar/quitar avatar y foto de publicación) con un usuario real en el navegador.
+3. Abrir PR de `feat/multimedia` hacia `dev`.
+4. Al mergear, abrir PR de `dev` hacia `main` para cerrar esa etapa.
+5. Arrancar el mapa interactivo con Leaflet (único módulo pendiente del alcance original).
+6. Al cerrar cada módulo: PR de `dev` hacia `main`.
 
 ---
 
 ## Pendientes de definición
 
-- Almacenamiento de avatares: local, Cloudinary o S3.
 - Política de expiración de tokens (refresh tokens o re-login).
-- Cronograma fino de los módulos restantes (calificaciones, multimedia, mapa).
+- Cronograma fino del módulo restante (mapa interactivo con Leaflet).

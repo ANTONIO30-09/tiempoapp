@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import FormularioEdicionPerfil from '../components/FormularioEdicionPerfil';
+import SubidaAvatar from '../components/SubidaAvatar';
 
 export default function Perfil() {
   const { usuario } = useAuth();
@@ -17,6 +18,11 @@ export default function Perfil() {
     <section className="py-8 space-y-8">
       <div className="max-w-md mx-auto bg-white p-6 rounded-lg shadow">
         <h2 className="text-2xl font-semibold text-gray-900 mb-4">Mi perfil</h2>
+
+        <div className="mb-4">
+          <SubidaAvatar />
+        </div>
+
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-gray-600">Nombre</dt>

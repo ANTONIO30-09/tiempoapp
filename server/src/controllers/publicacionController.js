@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Usuario, Publicacion } = require('../models');
+const multimediaService = require('../services/multimediaService');
 
 const MODALIDADES_VALIDAS = ['presencial', 'remota', 'ambas'];
 
@@ -155,5 +156,71 @@ exports.eliminar = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ mensaje: 'Error al eliminar la publicación.' });
+  }
+};
+
+exports.subirImagen = async (req, res) => {
+  try {
+    const usuarioId = req.usuario?.id;
+    const { id } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({ mensaje: 'Debes enviar una imagen en el campo "imagen".' });
+    }
+
+    const publicacion = await Publicacion.findByPk(id);
+    if (!publicacion) {
+      return res.status(404).json({ mensaje: 'Publicación no encontrada.' });
+    }
+    if (String(publicacion.autor_id) !== String(usuarioId)) {
+      return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
+    }
+
+    const anteriorPublicId = publicacion.imagen_public_id;
+
+    const { url, public_id } = await multimediaService.subirImagen(
+      req.file.buffer,
+      'tiempoapp/publicaciones'
+    );
+
+    publicacion.imagen_url = url;
+    publicacion.imagen_public_id = public_id;
+    await publicacion.save();
+
+    if (anteriorPublicId) {
+      await multimediaService.eliminarImagen(anteriorPublicId);
+    }
+
+    res.json(publicacion);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al subir la imagen.' });
+  }
+};
+
+exports.eliminarImagen = async (req, res) => {
+  try {
+    const usuarioId = req.usuario?.id;
+    const { id } = req.params;
+
+    const publicacion = await Publicacion.findByPk(id);
+    if (!publicacion) {
+      return res.status(404).json({ mensaje: 'Publicación no encontrada.' });
+    }
+    if (String(publicacion.autor_id) !== String(usuarioId)) {
+      return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
+    }
+
+    if (publicacion.imagen_public_id) {
+      await multimediaService.eliminarImagen(publicacion.imagen_public_id);
+    }
+    publicacion.imagen_url = null;
+    publicacion.imagen_public_id = null;
+    await publicacion.save();
+
+    res.json(publicacion);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al eliminar la imagen.' });
   }
 };
