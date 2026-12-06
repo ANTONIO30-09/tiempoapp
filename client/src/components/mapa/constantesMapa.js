@@ -1,0 +1,1 @@
+export const CENTRO_COCHABAMBA = [-17.3895, -66.1568];

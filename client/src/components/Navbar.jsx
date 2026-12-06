@@ -1,62 +1,41 @@
 import React from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, NavLink } from 'react-router-dom';
+import logo from '../assets/logo.png';
+
+// Solo se muestra cuando NO hay sesión (landing, login, registro):
+// el área autenticada usa su propia navegación en AppShell.
+const enlaceClase = ({ isActive }) =>
+  `font-mono text-xs uppercase tracking-wide px-3 py-1.5 border-b-2 transition ${
+    isActive
+      ? 'border-lime-400 text-white'
+      : 'border-transparent text-zinc-400 hover:text-lime-400 hover:border-lime-400/40'
+  }`;
 
 export default function Navbar() {
-  const { autenticado, usuario, logout } = useAuth();
-  const navigate = useNavigate();
-
-  function manejarLogout() {
-    logout();
-    navigate('/');
-  }
-
-  const enlaceClase = ({ isActive }) =>
-    `px-3 py-1 rounded text-sm ${
-      isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:text-indigo-600'
-    }`;
-
   return (
-    <header className="bg-white border-b border-gray-200">
+    <header className="bg-ink border-b-2 border-violet-600">
       <nav className="max-w-4xl mx-auto flex items-center justify-between px-4 py-3">
-        <Link to="/" className="text-lg font-bold text-indigo-700">
-          TIEMPOAPP
+        <Link to="/" className="group flex items-center gap-2">
+          <img
+            src={logo}
+            alt=""
+            className="h-8 w-8 object-contain transition-transform duration-300 group-hover:rotate-180"
+          />
+          <span className="font-display text-lg font-extrabold tracking-tight text-white">
+            TIEMPO<span className="text-violet-400">APP</span>
+          </span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <NavLink to="/" end className={enlaceClase}>
             Inicio
           </NavLink>
-
-          {autenticado ? (
-            <>
-              <NavLink to="/publicaciones" className={enlaceClase}>
-                Publicaciones
-              </NavLink>
-              <NavLink to="/creditos" className={enlaceClase}>
-                Créditos
-              </NavLink>
-              <NavLink to="/perfil" className={enlaceClase}>
-                {usuario?.nombre || 'Perfil'}
-              </NavLink>
-              <button
-                type="button"
-                onClick={manejarLogout}
-                className="px-3 py-1 text-sm text-gray-700 hover:text-red-600"
-              >
-                Salir
-              </button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/login" className={enlaceClase}>
-                Ingresar
-              </NavLink>
-              <NavLink to="/registro" className={enlaceClase}>
-                Registrarme
-              </NavLink>
-            </>
-          )}
+          <NavLink to="/login" className={enlaceClase}>
+            Ingresar
+          </NavLink>
+          <NavLink to="/registro" className={enlaceClase}>
+            Registrarme
+          </NavLink>
         </div>
       </nav>
     </header>

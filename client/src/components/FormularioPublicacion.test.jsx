@@ -84,6 +84,8 @@ describe('FormularioPublicacion', () => {
           habilidades: ['guitarra', 'música'],
           ciudad: 'La Paz',
           modalidad: 'ambas',
+          latitud: null,
+          longitud: null,
         });
       });
       expect(onExito).toHaveBeenCalledWith(creada);

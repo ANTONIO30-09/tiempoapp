@@ -1,10 +1,14 @@
 import React from 'react';
 import FormularioLogin from '../components/FormularioLogin';
+import PanelMarca from '../components/landing/PanelMarca';
 
 export default function Login() {
   return (
-    <section className="py-8">
-      <FormularioLogin />
-    </section>
+    <div className="-mx-4 -my-6 flex flex-col lg:flex-row lg:min-h-[calc(100vh-4rem)]">
+      <PanelMarca />
+      <div className="flex-1 flex items-center justify-center px-4 py-14">
+        <FormularioLogin />
+      </div>
+    </div>
   );
 }

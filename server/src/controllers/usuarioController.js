@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { Usuario } = require('../models');
+const multimediaService = require('../services/multimediaService');
 
 exports.listar = async (req, res) => {
   try {
@@ -62,6 +63,76 @@ exports.actualizar = async (req, res) => {
       return res.status(409).json({ mensaje: 'El email ya está en uso.' });
     }
     res.status(500).json({ mensaje: 'Error al actualizar usuario.' });
+  }
+};
+
+exports.subirAvatar = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!req.usuario || req.usuario.id !== id) {
+      return res.status(403).json({ mensaje: 'No autorizado para modificar este usuario.' });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ mensaje: 'Debes enviar una imagen en el campo "avatar".' });
+    }
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+    }
+
+    const anteriorPublicId = usuario.avatar_public_id;
+
+    const { url, public_id } = await multimediaService.subirImagen(
+      req.file.buffer,
+      'tiempoapp/avatares'
+    );
+
+    usuario.avatar_url = url;
+    usuario.avatar_public_id = public_id;
+    await usuario.save();
+
+    if (anteriorPublicId) {
+      await multimediaService.eliminarImagen(anteriorPublicId);
+    }
+
+    const usuarioPublico = usuario.toJSON();
+    delete usuarioPublico.password_hash;
+    res.json(usuarioPublico);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al subir el avatar.' });
+  }
+};
+
+exports.eliminarAvatar = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!req.usuario || req.usuario.id !== id) {
+      return res.status(403).json({ mensaje: 'No autorizado para modificar este usuario.' });
+    }
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+    }
+
+    if (usuario.avatar_public_id) {
+      await multimediaService.eliminarImagen(usuario.avatar_public_id);
+    }
+    usuario.avatar_url = null;
+    usuario.avatar_public_id = null;
+    await usuario.save();
+
+    const usuarioPublico = usuario.toJSON();
+    delete usuarioPublico.password_hash;
+    res.json(usuarioPublico);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al eliminar el avatar.' });
   }
 };
 

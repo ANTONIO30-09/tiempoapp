@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { AuthProvider, useAuth, TOKEN_KEY, USUARIO_KEY } from './AuthContext';
+import { EVENTO_NO_AUTORIZADO } from '../services/api';
 import * as authService from '../services/authService';
 
 vi.mock('../services/authService', () => ({
@@ -97,5 +98,31 @@ describe('AuthContext', () => {
     expect(screen.getByTestId('token')).toHaveTextContent('sin-token');
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(localStorage.getItem(USUARIO_KEY)).toBeNull();
+  });
+
+  it('hace logout automático cuando el interceptor emite el evento de no autorizado (token expirado)', async () => {
+    authService.login.mockResolvedValueOnce({
+      token: 'jwt-falso',
+      usuario: { id: '1', email: 'test@test.com' },
+    });
+
+    render(
+      <AuthProvider>
+        <Consumidor />
+      </AuthProvider>
+    );
+
+    await act(async () => {
+      screen.getByText('login').click();
+    });
+    expect(screen.getByTestId('autenticado')).toHaveTextContent('si');
+
+    await act(async () => {
+      window.dispatchEvent(new Event(EVENTO_NO_AUTORIZADO));
+    });
+
+    expect(screen.getByTestId('autenticado')).toHaveTextContent('no');
+    expect(screen.getByTestId('usuario')).toHaveTextContent('sin-usuario');
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 });

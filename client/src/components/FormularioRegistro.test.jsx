@@ -74,14 +74,6 @@ describe('FormularioRegistro', () => {
     await user.type(screen.getByText('Apellido').parentElement.querySelector('input'), 'Perez');
     await user.type(screen.getByText('Email').parentElement.querySelector('input'), 'ana@test.com');
     await user.type(screen.getByText('Contraseña').parentElement.querySelector('input'), 'secreto123');
-    await user.type(
-      screen.getByText(/Habilidades/i).parentElement.querySelector('input'),
-      'cocina, guitarra, cocina'
-    );
-    await user.type(
-      screen.getByText('Descripción').parentElement.querySelector('textarea'),
-      'Hola mundo'
-    );
     await user.click(screen.getByRole('button', { name: /registrarme/i }));
 
     await waitFor(() => {
@@ -90,8 +82,6 @@ describe('FormularioRegistro', () => {
         apellido: 'Perez',
         email: 'ana@test.com',
         password: 'secreto123',
-        habilidades: ['cocina', 'guitarra', 'cocina'],
-        descripcion: 'Hola mundo',
       });
     });
     expect(navigateMock).toHaveBeenCalledWith('/perfil');

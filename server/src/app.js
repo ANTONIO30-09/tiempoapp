@@ -9,6 +9,8 @@ const authRoutes = require('./routes/authRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
 const creditosRoutes = require('./routes/creditosRoutes');
 const publicacionRoutes = require('./routes/publicacionRoutes');
+const chatbotRoutes = require('./routes/chatbotRoutes');
+const calificacionRoutes = require('./routes/calificacionRoutes');
 
 const app = express();
 const server = http.createServer(app);
@@ -22,10 +24,23 @@ app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/creditos', creditosRoutes);
 app.use('/api/publicaciones', publicacionRoutes);
+app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/calificaciones', calificacionRoutes);
 
 // Ruta de salud
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'TIEMPOAPP backend corriendo' });
+});
+
+// Manejador de errores de subida de archivos (multer / filtro de tipo)
+app.use((err, req, res, next) => {
+  if (err && err.name === 'MulterError') {
+    return res.status(400).json({ mensaje: 'Error al subir el archivo: ' + err.message });
+  }
+  if (err && err.message === 'TIPO_ARCHIVO_INVALIDO') {
+    return res.status(400).json({ mensaje: 'Solo se permiten imágenes (jpg, png o webp).' });
+  }
+  next(err);
 });
 
 // Socket.io (Observer)

@@ -10,6 +10,7 @@ const api = axios.create({
 
 const TOKEN_KEY = 'tiempoapp.token';
 const USUARIO_KEY = 'tiempoapp.usuario';
+const EVENTO_NO_AUTORIZADO = 'tiempoapp:no-autorizado';
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
@@ -25,10 +26,11 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USUARIO_KEY);
+      window.dispatchEvent(new Event(EVENTO_NO_AUTORIZADO));
     }
     return Promise.reject(error);
   }
 );
 
-export { TOKEN_KEY, USUARIO_KEY };
+export { TOKEN_KEY, USUARIO_KEY, EVENTO_NO_AUTORIZADO };
 export default api;

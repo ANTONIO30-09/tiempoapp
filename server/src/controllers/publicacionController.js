@@ -1,7 +1,30 @@
 const { Op } = require('sequelize');
 const { Usuario, Publicacion } = require('../models');
+const multimediaService = require('../services/multimediaService');
 
 const MODALIDADES_VALIDAS = ['presencial', 'remota', 'ambas'];
+
+function validarCoordenadas(latitud, longitud) {
+  if (latitud === undefined && longitud === undefined) {
+    return { ok: true, latitud: undefined, longitud: undefined };
+  }
+  if (latitud === null && longitud === null) {
+    return { ok: true, latitud: null, longitud: null };
+  }
+  const lat = Number(latitud);
+  const lng = Number(longitud);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return { ok: false };
+  }
+  return { ok: true, latitud: lat, longitud: lng };
+}
 
 exports.crear = async (req, res) => {
   try {
@@ -10,7 +33,7 @@ exports.crear = async (req, res) => {
       return res.status(401).json({ mensaje: 'No autenticado.' });
     }
 
-    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad } = req.body;
+    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, latitud, longitud } = req.body;
 
     if (!titulo || !String(titulo).trim()) {
       return res.status(400).json({ mensaje: 'El título es obligatorio.' });
@@ -25,6 +48,11 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ mensaje: 'Modalidad inválida. Usa presencial, remota o ambas.' });
     }
 
+    const coordenadas = validarCoordenadas(latitud, longitud);
+    if (!coordenadas.ok) {
+      return res.status(400).json({ mensaje: 'La ubicación no es válida.' });
+    }
+
     const publicacion = await Publicacion.create({
       autor_id: autorId,
       titulo: String(titulo).trim(),
@@ -33,6 +61,8 @@ exports.crear = async (req, res) => {
       habilidades: Array.isArray(habilidades) ? habilidades : [],
       ciudad: ciudad ? String(ciudad).trim() : 'Cochabamba',
       modalidad: modalidad || 'presencial',
+      latitud: coordenadas.latitud ?? null,
+      longitud: coordenadas.longitud ?? null,
     });
 
     res.status(201).json(publicacion);
@@ -103,7 +133,7 @@ exports.actualizar = async (req, res) => {
       return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
     }
 
-    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, activa } = req.body;
+    const { titulo, descripcion, horas_estimadas, habilidades, ciudad, modalidad, activa, latitud, longitud } = req.body;
 
     if (titulo !== undefined) {
       if (!String(titulo).trim()) {
@@ -128,6 +158,15 @@ exports.actualizar = async (req, res) => {
       publicacion.modalidad = modalidad;
     }
     if (activa !== undefined) publicacion.activa = Boolean(activa);
+
+    if (latitud !== undefined || longitud !== undefined) {
+      const coordenadas = validarCoordenadas(latitud, longitud);
+      if (!coordenadas.ok) {
+        return res.status(400).json({ mensaje: 'La ubicación no es válida.' });
+      }
+      publicacion.latitud = coordenadas.latitud ?? null;
+      publicacion.longitud = coordenadas.longitud ?? null;
+    }
 
     await publicacion.save();
     res.json(publicacion);
@@ -155,5 +194,71 @@ exports.eliminar = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ mensaje: 'Error al eliminar la publicación.' });
+  }
+};
+
+exports.subirImagen = async (req, res) => {
+  try {
+    const usuarioId = req.usuario?.id;
+    const { id } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({ mensaje: 'Debes enviar una imagen en el campo "imagen".' });
+    }
+
+    const publicacion = await Publicacion.findByPk(id);
+    if (!publicacion) {
+      return res.status(404).json({ mensaje: 'Publicación no encontrada.' });
+    }
+    if (String(publicacion.autor_id) !== String(usuarioId)) {
+      return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
+    }
+
+    const anteriorPublicId = publicacion.imagen_public_id;
+
+    const { url, public_id } = await multimediaService.subirImagen(
+      req.file.buffer,
+      'tiempoapp/publicaciones'
+    );
+
+    publicacion.imagen_url = url;
+    publicacion.imagen_public_id = public_id;
+    await publicacion.save();
+
+    if (anteriorPublicId) {
+      await multimediaService.eliminarImagen(anteriorPublicId);
+    }
+
+    res.json(publicacion);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al subir la imagen.' });
+  }
+};
+
+exports.eliminarImagen = async (req, res) => {
+  try {
+    const usuarioId = req.usuario?.id;
+    const { id } = req.params;
+
+    const publicacion = await Publicacion.findByPk(id);
+    if (!publicacion) {
+      return res.status(404).json({ mensaje: 'Publicación no encontrada.' });
+    }
+    if (String(publicacion.autor_id) !== String(usuarioId)) {
+      return res.status(403).json({ mensaje: 'No tienes permiso para modificar esta publicación.' });
+    }
+
+    if (publicacion.imagen_public_id) {
+      await multimediaService.eliminarImagen(publicacion.imagen_public_id);
+    }
+    publicacion.imagen_url = null;
+    publicacion.imagen_public_id = null;
+    await publicacion.save();
+
+    res.json(publicacion);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al eliminar la imagen.' });
   }
 };

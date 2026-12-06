@@ -3,11 +3,11 @@
 Estado actual del proyecto, decisiones técnicas y próximos pasos.
 Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
-**Última actualización:** 2026-09-29
+**Última actualización:** 2026-12-05
 **Rama de integración:** `dev`
-**Último commit en `dev`:** `fcac3de` (Merge PR #8: módulo de créditos de tiempo)
-**Último commit en `main`:** `d7a401e` (Merge PR #9: dev → main, cierre Etapa 2)
-**Rama de trabajo activa:** `feat/publicaciones-servicios` (PR pendiente)
+**Último commit en `dev`:** `6d2f819` (Merge PR #15: módulo de multimedia)
+**Último commit en `main`:** `64f806f` (Merge PR #13: dev → main, cierre etapa chatbot — calificaciones y multimedia todavía no pasaron a `main`)
+**Rama de trabajo activa:** `feat/mapa` (PR pendiente)
 
 ---
 
@@ -104,14 +104,92 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 **Incidente durante el humo (no es bug, documentado para la próxima):**
 - El token de `ana.test@ejemplo.com` estaba expirado en `localStorage`. El interceptor axios de `api.js` borra `token` y `usuario` ante un 401, pero `AuthContext` mantiene el estado React en memoria. Resultado: navbar sigue mostrando sesión activa pero todos los endpoints devuelven 401. Se resolvió haciendo logout manual y login con usuario fresco. Anotado como deuda técnica más abajo.
 
-### 4. Calificaciones
-- [ ] Pendiente.
+### 4. Calificaciones — COMPLETADO Y VERIFICADO (en `feat/calificaciones`, PR pendiente)
 
-### 5. Multimedia
-- [ ] Pendiente. Almacenamiento por definir (local, Cloudinary o S3).
+**Diseño confirmado:**
+- Una calificación por transacción (`transaccion_id` único), no por par de usuarios.
+- Solo quien **envió** la transferencia (`emisor_id` de la transacción) puede calificar; el receptor no puede autocalificarse ni calificar la transacción que recibió.
+- `puntaje`: entero 1-5. `comentario`: opcional, máx. 500 caracteres.
+- Edición/borrado: solo el autor de la calificación.
+- Promedio y total se calculan en el backend (`AVG`/`COUNT` vía SQL), no en el cliente.
 
-### 6. Mapa interactivo (Leaflet)
-- [ ] Pendiente.
+**Backend:**
+- [x] Migración `20261202130000-create-calificacion.js` aplicada en BD local (FKs a `transacciones` y `usuarios`, índice único en `transaccion_id`).
+- [x] Modelo `Calificacion` con asociaciones en `models/index.js` (`autor`, `receptor`, `transaccion`).
+- [x] Controlador `calificacionController` con `crear`, `listarPorUsuario` (recibidas + promedio/total), `listarEmitidasPorUsuario`, `actualizar`, `eliminar`.
+- [x] Control de autoría inline (mismo patrón que `usuarioController`/`publicacionController`).
+- [x] Rutas `/api/calificaciones` (todas protegidas con `auth`).
+- [x] 36 tests Jest del controlador (crear/listar recibidas/listar emitidas/actualizar/eliminar + 401/403/404/409/500).
+
+**Frontend:**
+- [x] Servicio `calificacionesService` (`crear`, `listarRecibidas`, `listarEmitidas`, `actualizar`, `eliminar`).
+- [x] `EstrellasPuntaje` (selector editable y vista de solo lectura, 1-5 estrellas).
+- [x] `FormularioCalificacion` en modo dual crear/editar, con validación local y contador de caracteres.
+- [x] `TarjetaCalificacion` con puntaje, comentario, persona (autor o receptor) y botones Editar/Eliminar solo si corresponde.
+- [x] Página `/calificaciones` protegida, con pestañas "Recibidas" (promedio + lista, solo lectura) y "Emitidas" (cruza el historial de `/creditos` con las calificaciones ya emitidas: muestra botón "Calificar" en transacciones pendientes, o la calificación editable si ya existe).
+- [x] Enlace "Calificaciones" en navbar (solo autenticado).
+- [x] 38 tests frontend (8 service + 3 estrellas + 5 tarjeta + 11 formulario + 11 página).
+
+**Nota de diseño:** la pestaña "Emitidas" necesitaba saber, para cada transacción enviada, si ya tenía calificación (para decidir entre mostrar "Calificar" o la tarjeta editable). Esto no lo cubría `listarPorUsuario` (que filtra por `receptor_id`), así que se agregó `listarEmitidasPorUsuario` (filtra por `autor_id`) en vez de acoplar `creditosController.historial` con el modelo `Calificacion`.
+
+### 5. Multimedia — COMPLETADO Y VERIFICADO (en `feat/multimedia`, PR pendiente)
+
+**Diseño confirmado:**
+- Almacenamiento: **Cloudinary** (capa gratuita, sin tarjeta). Se descartó Firebase Storage porque desde oct-2024 Google exige plan Blaze (facturación) incluso dentro de la capa gratuita. Se descartó disco local porque el plan es desplegar en Render, cuyo filesystem es efímero (se pierde en cada redeploy/reinicio salvo "Persistent Disk" de pago).
+- Alcance: avatares de usuario (`avatar_url` ya existía en el modelo, faltaba el endpoint de subida) y fotos de publicaciones (`imagen_url`, campo nuevo).
+- Validación: solo jpg/png/webp, máx. 5 MB, en cliente (`validarImagen.js`) y servidor (`multer` fileFilter + límite).
+- Al reemplazar o quitar una imagen, se borra la anterior en Cloudinary (se guarda `public_id` junto a la URL para poder hacerlo).
+
+**Backend:**
+- [x] Migración `20261205140000-add-multimedia-fields.js` (agrega `avatar_public_id` a `usuarios`, `imagen_url` e `imagen_public_id` a `publicaciones`), aplicada en BD local.
+- [x] `config/cloudinary.js` (configuración del SDK) y `services/multimediaService.js` (`subirImagen`, `eliminarImagen`, con tests mockeando el SDK).
+- [x] `middleware/upload.js`: `multer` en memoria, filtro de tipo y límite de 5 MB; errores capturados por un middleware de error en `app.js` que responde 400 en JSON (no el HTML por defecto de Express).
+- [x] `usuarioController.subirAvatar` / `eliminarAvatar` + rutas `POST/DELETE /api/usuarios/:id/avatar` (control de autoría: solo el propio usuario).
+- [x] `publicacionController.subirImagen` / `eliminarImagen` + rutas `POST/DELETE /api/publicaciones/:id/imagen` (control de autoría: solo el autor).
+- [x] 23 tests Jest nuevos (multimediaService + ambos controladores) — 132/132 en toda la suite backend.
+
+**Frontend:**
+- [x] `services/multimediaService.js` (sube `FormData` con `Content-Type` sin forzar, para que el navegador fije el boundary del multipart).
+- [x] `utils/validarImagen.js` compartido entre avatar y publicaciones.
+- [x] `components/SubidaAvatar.jsx`: círculo con avatar o iniciales, botones Subir/Cambiar/Quitar, integrado en `Perfil.jsx`.
+- [x] `TarjetaPublicacion.jsx`: muestra la foto si existe (visible a cualquiera) y botones Subir/Cambiar/Quitar foto solo para el autor.
+- [x] 137/137 tests Vitest en toda la suite frontend (incluye 4 archivos nuevos: `multimediaService`, `validarImagen`, `SubidaAvatar`, más casos agregados a `TarjetaPublicacion`).
+
+**Nota técnica:** `userEvent.upload` de `@testing-library/user-event` v14 filtra archivos cuyo tipo MIME no calza con el `accept` del `<input>`, así que los tests de "tipo de archivo inválido" usan `fireEvent.change` en su lugar (no filtra por `accept`).
+
+### 6. Mapa interactivo (Leaflet) — COMPLETADO Y VERIFICADO (en `feat/mapa`, PR pendiente)
+
+**Diseño confirmado:**
+- Alcance: ambos — selector de ubicación al crear/editar una publicación, y vista de mapa general en `/publicaciones` (toggle Lista/Mapa).
+- `react-leaflet` v5 (soporta React 19) + `leaflet` v1.9, teselas de OpenStreetMap (gratis, sin API key).
+- `latitud`/`longitud` son opcionales en `Publicacion`: una publicación sin ubicación simplemente no aparece como pin en el mapa, pero sigue apareciendo en la lista.
+- Centro por defecto del mapa: Cochabamba (`-17.3895, -66.1568`), consistente con el alcance del proyecto.
+
+**Backend:**
+- [x] Migración `20261205150000-add-ubicacion-publicacion.js` (agrega `latitud`, `longitud` a `publicaciones`), aplicada en BD local.
+- [x] Validación de coordenadas en `publicacionController.crear` y `.actualizar` (deben ser números finitos, lat en [-90,90], lng en [-180,180]; ambas o ninguna).
+- [x] 8 tests Jest nuevos (crear y actualizar con coordenadas válidas/inválidas/ausentes) — 140/140 en toda la suite backend.
+
+**Frontend:**
+- [x] `components/mapa/configurarIconosLeaflet.js`: fix del bug conocido de Leaflet+bundlers (los iconos de marcador por defecto no cargan si no se reconfigura la URL).
+- [x] `components/mapa/SelectorUbicacionMapa.jsx`: mapa centrado en Cochabamba, click para marcar, botón "Quitar ubicación"; integrado en `FormularioPublicacion.jsx`.
+- [x] `components/mapa/MapaPublicaciones.jsx`: un marcador por publicación con ubicación, popup con título/modalidad/horas/autor; integrado en `Publicaciones.jsx` con un toggle Lista/Mapa.
+- [x] 146/146 tests Vitest en toda la suite frontend (incluye 2 archivos nuevos de los componentes de mapa, más casos agregados a `FormularioPublicacion` y `Publicaciones`).
+
+**Nota técnica:** no se probó la interacción real de "click en el mapa fija lat/lng" porque Leaflet calcula la posición a partir del tamaño en píxeles real del contenedor, que es 0 en jsdom — se testeó en su lugar que el mapa renderiza, que las coordenadas ya existentes se muestran, y que "Quitar ubicación" limpia el estado. Pendiente de verificación manual en navegador.
+
+---
+
+### Chatbot asistente (Groq) — COMPLETADO Y VERIFICADO (en `feat/chatbot`)
+
+- [x] `POST /api/chatbot` protegido con `auth` + rate limit (10/min por usuario).
+- [x] `chatbotService` con base de conocimiento de la plataforma, historial saneado y timeout de 20 s.
+- [x] Key solo en `server/.env` (nunca en el cliente). Modelo configurable por `GROQ_MODEL`.
+- [x] Widget flotante `ChatbotWidget` (solo con sesión) y servicio del cliente.
+- [x] Tests: Jest (service, controller, rate limit) y Vitest (widget).
+- [x] Pruebas por curl: validación 401/400/400, rate limit 10x200 + 2x429, sin fugas de key/prompt, fuera de tema redirigido.
+- Incidente: `llama-3.1-8b-instant` fue retirado de Groq (404 `model_not_found`). Se cambió a `openai/gpt-oss-20b`.
+- Alternativa documentada: Ollama + gemma3 (API compatible en `localhost:11434/v1`) cambiando URL y modelo.
 
 ---
 
@@ -148,9 +226,9 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 - **Refactor a middleware:** los checks de autoría están inline en `usuarioController`, `creditosController` y `publicacionController`. Con tres repeticiones ya justifica extraer un middleware reutilizable `esMismoUsuario`.
 - **Roles/administradores:** sin sistema de roles. Si se necesita admin que modifique otros, agregar campo `rol` al modelo `Usuario`.
 - **Validación de email:** delegada a `isEmail` de Sequelize. Podría endurecerse.
-- **Carga de avatares:** `avatar_url` existe pero no hay endpoint de subida.
+- ~~**Carga de avatares**~~ RESUELTO (2026-12-05): endpoint `POST /api/usuarios/:id/avatar` vía Cloudinary (ver sección "Multimedia" arriba).
 - **Datos de prueba en BD local:** quedaron usuarios y transacciones sintéticas. Limpiar antes del cierre de etapa si se desea empezar de cero.
-- **Bug UX — 401 sin logout automático:** al expirar el token, el interceptor de `api.js` limpia `localStorage` pero `AuthContext` no reacciona, dejando la UI en estado inconsistente (navbar con sesión aparente + endpoints devolviendo 401). Fix propuesto: evento global que `AuthContext` escuche para hacer logout. Prioridad: media.
+- ~~**Bug UX — 401 sin logout automático**~~ CORREGIDO (2026-12-05): el interceptor de `api.js` ahora dispara `window.dispatchEvent(new Event(EVENTO_NO_AUTORIZADO))` al recibir un 401, además de limpiar `localStorage`. `AuthContext` escucha ese evento (`useEffect` + `window.addEventListener`) y llama a `logout()`, lo que pone `autenticado=false` y `ProtectedRoute` redirige a `/login`. Tests en `api.test.js` y `AuthContext.test.jsx`.
 - **Bug UX — mensaje de error en verde en `Creditos.jsx`:** hay un solo `useState('mensaje')` reutilizado para éxito y error, siempre con estilo `text-green-700 bg-green-50`. El error de carga aparece en verde. Fix propuesto: separar `mensaje` y `error` con estilos distintos. Prioridad: baja.
 - **Warning `act(...)` en `FormularioTransferencia.test.jsx`:** actualización de estado de React no envuelta en `act()` durante los tests. No rompe nada pero ensucia la salida de Vitest. Fix propuesto: envolver los `render`/interacciones problemáticas. Prioridad: baja.
 - **Mojibake en PROGRESS.md y README.md:** corregido en commit de documentación del cierre del módulo de publicaciones (2026-09-29).
@@ -159,18 +237,14 @@ Este archivo se actualiza al inicio y al fin de cada sesión de trabajo.
 
 ## Próximos pasos inmediatos
 
-1. Abrir PR de `feat/publicaciones-servicios` hacia `dev`.
-2. Al mergear, abrir PR de `dev` hacia `main` para cerrar Etapa 3.
-3. Arrancar el módulo de calificaciones:
-   - Modelo `Calificacion` (autor, receptor, publicación/transacción asociada, puntaje, comentario).
-   - Endpoints CRUD + regla de "solo se puede calificar tras una transacción".
-   - Vista de calificaciones por usuario.
-4. Al cerrar cada módulo: PR de `dev` hacia `main`.
+1. Verificación end-to-end manual del módulo de mapa (marcar ubicación al crear/editar una publicación, ver el pin en la vista de mapa, abrir el popup) con un usuario real en el navegador.
+2. Abrir PR de `feat/mapa` hacia `dev`.
+3. Al mergear, abrir el PR de `dev` hacia `main` para cerrar de una vez calificaciones + multimedia + mapa (los tres módulos siguen sin pasar a `main`).
+4. Con esto se completa el alcance original del README (perfiles, créditos, publicaciones, chatbot, calificaciones, multimedia, mapa). Próxima sesión: definir si hay alcance adicional o si el proyecto pasa a fase de pulido/entrega.
 
 ---
 
 ## Pendientes de definición
 
-- Almacenamiento de avatares: local, Cloudinary o S3.
 - Política de expiración de tokens (refresh tokens o re-login).
-- Cronograma fino de los módulos restantes (calificaciones, multimedia, mapa).
+- Cronograma fino del módulo restante (mapa interactivo con Leaflet).
